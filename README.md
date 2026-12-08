@@ -53,11 +53,11 @@ Uso una arquitectura cliente-servidor orientada a APIs REST. El backend centrali
 Docker solo incluye la base de datos, el backend, el frontend y el simulador. El servicio IA y Ollama corren en el host.
 
 1. Abro Docker Desktop y espero a que esté listo.
-2. Copio `Toasted_VR/.env.example` a `Toasted_VR/.env` y pongo valores privados en `POSTGRES_PASSWORD`, `APP_JWT_SECRET`, `UNITY_CODE_HMAC_PEPPER` y `UNITY_CODE_ENCRYPTION_KEY`. Ese archivo nunca se sube.
-3. Desde la raíz del repositorio, en PowerShell, levanto todo con los 4 compose:
+2. Copio `.env.example` a `.env` en la raíz y pongo valores privados en `POSTGRES_PASSWORD`, `APP_JWT_SECRET`, `UNITY_CODE_HMAC_PEPPER` y `UNITY_CODE_ENCRYPTION_KEY`. Ese archivo nunca se sube.
+3. Desde la raíz del repositorio levanto todo con el `docker-compose.yml`, que lee el `.env` solo:
 
 ```powershell
-docker compose --env-file .\Toasted_VR\.env -f .\docker-compose.yml -f .\Toasted_VR\docker-compose.backend.yml -f .\toasted_vr_frontend\docker-compose.frontend.yml -f .\roast-simulator\docker-compose.simulator.yml up --build -d
+docker compose up -d --build
 ```
 
 Si no cambié código desde la última vez, quito `--build` y arranca más rápido.
@@ -65,19 +65,19 @@ Si no cambié código desde la última vez, quito `--build` y arranca más rápi
 ✅ Para ver que todo quedó arriba (todos en `Up`, PostgreSQL además en `healthy`, ninguno en `Restarting`):
 
 ```powershell
-docker compose --env-file .\Toasted_VR\.env -f .\docker-compose.yml -f .\Toasted_VR\docker-compose.backend.yml -f .\toasted_vr_frontend\docker-compose.frontend.yml -f .\roast-simulator\docker-compose.simulator.yml ps
+docker compose ps
 ```
 
 📜 Para seguir los logs del backend:
 
 ```powershell
-docker compose --env-file .\Toasted_VR\.env -f .\docker-compose.yml -f .\Toasted_VR\docker-compose.backend.yml -f .\toasted_vr_frontend\docker-compose.frontend.yml -f .\roast-simulator\docker-compose.simulator.yml logs -f backend
+docker compose logs -f backend
 ```
 
 🛑 Para detener todo sin borrar los datos de la base:
 
 ```powershell
-docker compose --env-file .\Toasted_VR\.env -f .\docker-compose.yml -f .\Toasted_VR\docker-compose.backend.yml -f .\toasted_vr_frontend\docker-compose.frontend.yml -f .\roast-simulator\docker-compose.simulator.yml down
+docker compose down
 ```
 
 ⚠️ Nunca le agrego `-v` al `down`, porque esa opción borra el volumen de PostgreSQL.
@@ -92,7 +92,7 @@ docker compose --env-file .\Toasted_VR\.env -f .\docker-compose.yml -f .\Toasted
 
 ### ⚙️ Backend (`Toasted_VR`)
 
-Necesito JDK 17 o superior y la base levantada en Docker (`docker compose up -d postgres` desde la raíz). En `Toasted_VR/.env` apunto `DB_URL` a `jdbc:postgresql://localhost:5433/toasted_vr_db`, con `DB_USERNAME` y `DB_PASSWORD` iguales a los de PostgreSQL. Con `JPA_DDL_AUTO=update`, Hibernate crea o actualiza las tablas al arrancar.
+Necesito JDK 17 o superior y la base levantada en Docker (`docker compose up -d postgres` desde la raíz). En el `.env` de la raíz apunto `DB_URL` a `jdbc:postgresql://localhost:5433/toasted_vr_db`, con `DB_USERNAME` y `DB_PASSWORD` iguales a los de PostgreSQL. Con `JPA_DDL_AUTO=update`, Hibernate crea o actualiza las tablas al arrancar.
 
 ```bash
 cd Toasted_VR
@@ -125,7 +125,7 @@ Genera la retroalimentación al terminar un tueste, responde el asistente de voz
 2. Creo una llave en [https://console.groq.com](https://console.groq.com) y la pongo como `GROQ_API_KEY` en `IA/.env` (ese archivo nunca se sube).
 3. Levanto el servicio siguiendo `IA/README.md` (Python 3.12, entorno virtual en `IA/.venv` y `python -m app` desde `IA/`).
 
-El backend lo encuentra con `AI_SERVICE_BASE_URL` (backend en el host) o `DOCKER_AI_SERVICE_BASE_URL` (backend en Docker) en `Toasted_VR/.env`.
+El backend lo encuentra con `AI_SERVICE_BASE_URL` (backend en el host) o `DOCKER_AI_SERVICE_BASE_URL` (backend en Docker) en el `.env` de la raíz.
 
 💡 Es opcional: si el servicio IA no está corriendo, o ni Groq ni Ollama responden, el resto de la aplicación funciona igual y en lugar de la retroalimentación aparece el mensaje "Retroalimentación no disponible por ahora".
 
@@ -140,7 +140,7 @@ cd roast-simulator
 npm start
 ```
 
-Queda en `127.0.0.1:8083`. En Docker ya se levanta con los 4 compose de arriba y el backend lo encuentra por el nombre del servicio.
+Queda en `127.0.0.1:8083`. En Docker ya se levanta con el `docker-compose.yml` de arriba y el backend lo encuentra por el nombre del servicio.
 
 El backend lo encuentra con `ROAST_SIMULATOR_BASE_URL` (backend en el host) o `DOCKER_ROAST_SIMULATOR_BASE_URL` (backend en Docker). El contrato para Unity está en `IA/docs/unity-roast-simulation-contract.md` y los detalles del servicio en `roast-simulator/README.md`. La web no lo necesita: corre la física en el navegador.
 
@@ -148,14 +148,14 @@ El backend lo encuentra con `ROAST_SIMULATOR_BASE_URL` (backend en el host) o `D
 
 ## 🔑 Variables de entorno
 
-Cada parte tiene su `.env.example` con todos los nombres; los `.env` reales nunca se suben.
+Cada `.env` tiene su `.env.example` con todos los nombres; los `.env` reales nunca se suben.
 
 | Archivo | Para qué |
 |---|---|
-| `Toasted_VR/.env` | Base de datos (`POSTGRES_*`, `DB_*`), JWT, códigos de Unity, correo, reglas del tueste, URLs del servicio IA y del simulador, y administrador inicial. También lo usa Docker Compose con `--env-file`. |
-| `toasted_vr_frontend/.env` | `REACT_APP_API_BASE_URL`, `REACT_APP_EVALUATION_POLL_INTERVAL_MS`, `REACT_APP_EVALUATION_POLL_MAX_ATTEMPTS`. |
+| `.env` (raíz) | Docker Compose y el backend: puertos que publica Docker, base de datos (`POSTGRES_*`, `DB_*`), JWT, códigos de Unity, correo, reglas del tueste, URLs del servicio IA y del simulador, administrador inicial, `REACT_APP_API_BASE_URL` del frontend en Docker y límites del simulador en Docker. |
+| `toasted_vr_frontend/.env` | Solo para `npm start` en el host: `REACT_APP_API_BASE_URL`, `REACT_APP_EVALUATION_POLL_INTERVAL_MS`, `REACT_APP_EVALUATION_POLL_MAX_ATTEMPTS`. |
 | `IA/.env` | Base de datos, Groq, Ollama, RAG, voz y evaluación. |
-| `roast-simulator/.env` | `SIMULATOR_HOST`, `SIMULATOR_PORT`, `SIMULATION_IDLE_TIMEOUT_SECONDS`, `SIMULATION_MAX_STORED_TICKS`, `SIMULATOR_MAX_BODY_BYTES`. |
+| `roast-simulator/.env` | Solo para `npm start` en el host: `SIMULATOR_HOST`, `SIMULATOR_PORT`, `SIMULATION_IDLE_TIMEOUT_SECONDS`, `SIMULATION_MAX_STORED_TICKS`, `SIMULATOR_MAX_BODY_BYTES`. |
 
 ---
 

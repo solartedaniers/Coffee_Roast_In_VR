@@ -2,9 +2,9 @@ name: SonarCloud
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, integration/local-ai]
   push:
-    branches: [main]
+    branches: [main, integration/local-ai]
 
 concurrency:
   group: sonarcloud-${{ github.ref }}

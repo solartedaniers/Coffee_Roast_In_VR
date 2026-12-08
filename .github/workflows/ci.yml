@@ -2,9 +2,9 @@ name: CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, integration/local-ai]
   push:
-    branches: [main]
+    branches: [main, integration/local-ai]
 
 concurrency:
   group: ci-${{ github.ref }}

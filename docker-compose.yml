@@ -5,7 +5,7 @@ name: graduation_project
 
 services:
   postgres:
-    image: pgvector/pgvector:pg16
+    image: pgvector/pgvector:0.8.7-pg16-trixie
     container_name: toasted_vr_postgres
     restart: unless-stopped
     environment:

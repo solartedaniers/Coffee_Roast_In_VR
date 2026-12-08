@@ -19,3 +19,8 @@ requemientos/
 
 # Respaldos locales de la base
 rag-backups/
+
+# Reportes de cobertura locales
+coverage/
+.coverage
+coverage.xml

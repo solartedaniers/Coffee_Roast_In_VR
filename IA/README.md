@@ -23,7 +23,7 @@ ollama pull phi4-mini
 
 ## 🚀 Cómo lo levanto
 
-1. Creo `IA/.env` a partir de `IA/.env.example` y pongo la contraseña de la base (la misma `POSTGRES_PASSWORD` de `Toasted_VR/.env`) y `GROQ_API_KEY`. Ese archivo nunca se sube a git.
+1. Creo `IA/.env` a partir de `IA/.env.example` y pongo la contraseña de la base (la misma `POSTGRES_PASSWORD` del `.env` de la raíz) y `GROQ_API_KEY`. Ese archivo nunca se sube a git.
 2. La primera vez creo el entorno virtual desde la carpeta `IA/`:
 
 ```bash
@@ -41,7 +41,7 @@ En Linux o macOS es `python3.12 -m venv .venv` y `.venv/bin/python`.
 
 El servicio queda en `http://127.0.0.1:8082`.
 
-4. En `Toasted_VR/.env` el backend apunta al servicio con `AI_SERVICE_BASE_URL=http://localhost:8082` (backend corriendo en el host) o `DOCKER_AI_SERVICE_BASE_URL=http://host.docker.internal:8082` (backend en Docker).
+4. En el `.env` de la raíz el backend apunta al servicio con `AI_SERVICE_BASE_URL=http://localhost:8082` (backend corriendo en el host) o `DOCKER_AI_SERVICE_BASE_URL=http://host.docker.internal:8082` (backend en Docker).
 
 ## 🔌 Endpoints
 
@@ -415,7 +415,7 @@ Los tests de `tests/test_evaluation_validation.py` revisan sin Groq que cada cas
 
 1. Busco la IP del gateway de la red del compose (`docker network inspect <red> --format '{{(index .IPAM.Config 0).Gateway}}'`, normalmente algo como `172.18.0.1`).
 2. Levanto el servicio con `AI_SERVER_ADDRESS` en esa IP (o `0.0.0.0` si el firewall bloquea el puerto 8082 desde fuera).
-3. En `Toasted_VR/.env` pongo `DOCKER_AI_SERVICE_BASE_URL=http://<esa IP>:8082`.
+3. En el `.env` de la raíz pongo `DOCKER_AI_SERVICE_BASE_URL=http://<esa IP>:8082`.
 
 ## 🧪 Tests
 

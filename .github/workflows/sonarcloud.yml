@@ -55,7 +55,7 @@ jobs:
         env:
           CI: true
         run: |
-          npm ci
+          npm ci --ignore-scripts
           npm test -- --watchAll=false --coverage
           # Jest deja las rutas relativas al módulo; SonarCloud las busca desde la raíz del repo.
           sed -i -E 's#^SF:([^/])#SF:toasted_vr_frontend/\1#' coverage/lcov.info

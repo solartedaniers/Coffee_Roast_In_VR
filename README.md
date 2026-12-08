@@ -179,6 +179,26 @@ cd toasted_vr_frontend && npm ci && CI=true npm test -- --watchAll=false && CI=t
 
 ---
 
+## 📊 Calidad del código
+
+[![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=solartedaniers_Coffee_Roast_In_VR&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=solartedaniers_Coffee_Roast_In_VR)
+[![Cobertura](https://sonarcloud.io/api/project_badges/measure?project=solartedaniers_Coffee_Roast_In_VR&metric=coverage)](https://sonarcloud.io/component_measures?id=solartedaniers_Coffee_Roast_In_VR&metric=coverage)
+
+Analizo los cuatro módulos en SonarCloud con el workflow `.github/workflows/sonarcloud.yml`, que corre en cada PR hacia `main` y en cada push a `main`. Primero genera la cobertura de cada módulo y luego manda todo en un solo análisis, configurado en `sonar-project.properties`. Es un check informativo: no está entre los cuatro obligatorios, así que no bloquea el merge. Los PR de Dependabot no se analizan porque no tienen acceso a `SONAR_TOKEN`.
+
+🧪 Para ver la cobertura localmente:
+
+```bash
+cd Toasted_VR && ./mvnw -B test                                   # target/site/jacoco/index.html
+cd toasted_vr_frontend && CI=true npm test -- --watchAll=false --coverage   # coverage/lcov-report/index.html
+cd roast-simulator && mkdir -p coverage && node --import ./src/domainHooks.js --test --experimental-test-coverage --test-coverage-include='src/**'
+cd IA && .venv/Scripts/python -m pip install pytest-cov && .venv/Scripts/python -m pytest -q --cov=app --cov-report=term
+```
+
+🤖 Dependabot (`.github/dependabot.yml`) revisa cada semana Maven, npm, pip y GitHub Actions, y agrupa las actualizaciones en pocos PR. Spring Boot solo recibe parches de 3.5.x, y las dependencias de Java que podrían pedir otra versión de Spring Boot o de Java solo reciben parches. React y react-scripts no suben de versión mayor.
+
+---
+
 ## 📌 Contexto importante
 
 1. 🗃️ **Esquema automático:** con `JPA_DDL_AUTO=update`, Hibernate crea o actualiza las tablas según las entidades Java.

@@ -16,3 +16,6 @@ graph.json
 requerimientos/
 Musiyo_API/
 requemientos/
+
+# Respaldos locales de la base
+rag-backups/

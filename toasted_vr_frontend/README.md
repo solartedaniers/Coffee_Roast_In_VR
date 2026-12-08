@@ -35,7 +35,7 @@ npm run build
 
 ## 🔑 Variables de entorno
 
-Copio `.env.example` a `.env` si quiero cambiar algún valor; el `.env` real nunca se sube.
+Copio `.env.example` a `.env` si quiero cambiar algún valor al correr `npm start`; el `.env` real nunca se sube. En Docker, `REACT_APP_API_BASE_URL` sale del `.env` de la raíz.
 
 | Variable | Qué es |
 |---|---|
@@ -45,10 +45,10 @@ Copio `.env.example` a `.env` si quiero cambiar algún valor; el `.env` real nun
 
 ## 🐳 Docker
 
-`docker-compose.frontend.yml` construye la aplicación con Node 20 y la sirve con nginx en el puerto `3000` del host. Lo levanto junto con los demás servicios desde la raíz del repositorio, en PowerShell:
+El servicio `frontend` del `docker-compose.yml` de la raíz construye la aplicación con Node 20 y la sirve con nginx en el puerto `3000` del host. Lo levanto junto con los demás servicios desde la raíz del repositorio, en PowerShell:
 
 ```powershell
-docker compose --env-file .\Toasted_VR\.env -f .\docker-compose.yml -f .\Toasted_VR\docker-compose.backend.yml -f .\toasted_vr_frontend\docker-compose.frontend.yml -f .\roast-simulator\docker-compose.simulator.yml up --build -d
+docker compose up -d --build
 ```
 
 💡 `REACT_APP_API_BASE_URL` no queda fija en la imagen: el build lleva un marcador y `entrypoint.sh` lo reemplaza por el valor real cada vez que arranca el contenedor. Así la misma imagen sirve para cualquier URL del backend; para cambiarla defino la variable y recreo solo el contenedor del frontend, sin reconstruir (los comandos están en `Toasted_VR/README.md`).

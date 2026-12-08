@@ -2,20 +2,20 @@
 
 ## 🐳 Docker y pruebas en la red local
 
-El archivo Compose del backend es un override del servicio de PostgreSQL que ya tiene el Compose del repositorio. Corro los comandos de abajo desde `Toasted_VR`; reutilizan el contenedor `toasted_vr_postgres`, su red de Compose y su volumen con nombre que ya existe. ⚠️ Nunca le agrego `-v` al comando `down`, porque esa opción borra los volúmenes de Compose.
+Todo el stack se levanta con el `docker-compose.yml` de la raíz, que lee el `.env` de la raíz. Corro los comandos de abajo desde la raíz del repositorio; reutilizan el contenedor `toasted_vr_postgres`, la red de Compose y el volumen con nombre que ya existe. ⚠️ Nunca le agrego `-v` al comando `down`, porque esa opción borra los volúmenes de Compose.
 
-🔑 Si hace falta, copio `.env.example` a `.env` y pongo valores privados en `POSTGRES_PASSWORD`, `APP_JWT_SECRET`, `UNITY_CODE_HMAC_PEPPER` y `UNITY_CODE_ENCRYPTION_KEY`. `POSTGRES_PASSWORD` tiene que coincidir con la contraseña con la que se inicializó el volumen de PostgreSQL que ya existe.
+🔑 Si hace falta, copio `.env.example` a `.env` en la raíz y pongo valores privados en `POSTGRES_PASSWORD`, `APP_JWT_SECRET`, `UNITY_CODE_HMAC_PEPPER` y `UNITY_CODE_ENCRYPTION_KEY`. `POSTGRES_PASSWORD` tiene que coincidir con la contraseña con la que se inicializó el volumen de PostgreSQL que ya existe.
 
 🚀 Para levantar o reconstruir el stack:
 
 ```powershell
-docker compose --env-file .\.env -f ..\docker-compose.yml -f .\docker-compose.backend.yml up --build -d
+docker compose up -d --build
 ```
 
 📜 Para seguir los logs del backend:
 
 ```powershell
-docker compose --env-file .\.env -f ..\docker-compose.yml -f .\docker-compose.backend.yml logs -f backend
+docker compose logs -f backend
 ```
 
 🩺 Para verificar desde el PC el endpoint público de la documentación de la API:
@@ -27,7 +27,7 @@ Invoke-WebRequest -UseBasicParsing http://localhost:8081/v3/api-docs | Select-Ob
 🛑 Para detener el stack sin borrar los datos de la base:
 
 ```powershell
-docker compose --env-file .\.env -f ..\docker-compose.yml -f .\docker-compose.backend.yml down
+docker compose down
 ```
 
 🌐 Para saber la dirección IPv4 del PC en la red local:
@@ -59,36 +59,25 @@ http://<PC_IPV4_ADDRESS>:8081/api/v1/auth/unity-login
 New-NetFirewallRule -DisplayName 'Toasted VR backend 8081' -Direction Inbound -Protocol TCP -LocalPort 8081 -Action Allow
 ```
 
-## 📦 Stack completo (base de datos + backend + frontend + simulador) con un solo comando
+## 📦 Qué levanta el compose
 
-El frontend tiene su propio override de Compose (`toasted_vr_frontend/docker-compose.frontend.yml`) que lo construye y lo sirve con nginx, y el simulador de tueste para Unity tiene el suyo (`roast-simulator/docker-compose.simulator.yml`). El backend encuentra al simulador por el nombre del servicio (`DOCKER_ROAST_SIMULATOR_BASE_URL`). El servicio IA (`IA/`) y Ollama se quedan a propósito fuera de todos los contenedores y siguen corriendo en el host; el backend llega al servicio IA por `host.docker.internal` (`DOCKER_AI_SERVICE_BASE_URL`).
-
-📂 Esto lo corro desde la raíz del repositorio (no desde `Toasted_VR`):
-
-```powershell
-docker compose --env-file .\Toasted_VR\.env -f .\docker-compose.yml -f .\Toasted_VR\docker-compose.backend.yml -f .\toasted_vr_frontend\docker-compose.frontend.yml -f .\roast-simulator\docker-compose.simulator.yml up --build -d
-```
-
-🛑 Para detener el stack completo sin borrar los datos de la base:
-
-```powershell
-docker compose --env-file .\Toasted_VR\.env -f .\docker-compose.yml -f .\Toasted_VR\docker-compose.backend.yml -f .\toasted_vr_frontend\docker-compose.frontend.yml -f .\roast-simulator\docker-compose.simulator.yml down
-```
+El `docker-compose.yml` de la raíz levanta PostgreSQL, el backend, el frontend (servido con nginx) y el simulador de tueste para Unity. El backend encuentra al simulador por el nombre del servicio (`DOCKER_ROAST_SIMULATOR_BASE_URL`). El servicio IA (`IA/`) y Ollama se quedan a propósito fuera de todos los contenedores y siguen corriendo en el host; el backend llega al servicio IA por `host.docker.internal` (`DOCKER_AI_SERVICE_BASE_URL`).
 
 🖥️ El frontend queda en `http://localhost:3000`. Su `REACT_APP_API_BASE_URL` se resuelve al arrancar el contenedor, no queda fijo en el build: la imagen se construye una sola vez con un marcador y `toasted_vr_frontend/entrypoint.sh` lo reemplaza por el valor real cada vez que arranca el contenedor. Para apuntar el frontend a otra URL del backend (por ejemplo, la IPv4 del PC en la red local para un build del Meta Quest), defino `REACT_APP_API_BASE_URL` antes de levantar el stack y recreo solo el contenedor del frontend, sin reconstruir nada:
 
 ```powershell
 $env:REACT_APP_API_BASE_URL = 'http://<PC_IPV4_ADDRESS>:8081/api/v1'
-docker compose --env-file .\Toasted_VR\.env -f .\docker-compose.yml -f .\Toasted_VR\docker-compose.backend.yml -f .\toasted_vr_frontend\docker-compose.frontend.yml -f .\roast-simulator\docker-compose.simulator.yml up -d --force-recreate frontend
+docker compose up -d --force-recreate frontend
 ```
 
 ## 🔑 Variables de entorno
 
-Todas están en `.env.example`; el `.env` real nunca se sube. Estos son los grupos, solo con los nombres:
+Todas están en el `.env.example` de la raíz; el `.env` real nunca se sube. El backend carga el `.env` de la raíz tanto si lo corro desde la raíz como desde `Toasted_VR`. Estos son los grupos, solo con los nombres:
 
 | Grupo | Variables |
 |---|---|
 | 🖧 Servidor | `SERVER_PORT`, `APP_CORS_ALLOWED_ORIGINS` |
+| 🐳 Puertos de Docker | `POSTGRES_HOST_PORT`, `BACKEND_BIND_ADDRESS`, `FRONTEND_BIND_ADDRESS`, `FRONTEND_HOST_PORT`, `SIMULATOR_BIND_ADDRESS`, `SIMULATOR_PORT`, `POSTGRES_HEALTHCHECK_INTERVAL`, `POSTGRES_HEALTHCHECK_TIMEOUT`, `POSTGRES_HEALTHCHECK_RETRIES`, `POSTGRES_HEALTHCHECK_START_PERIOD` |
 | 🐘 PostgreSQL en Docker | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` |
 | 🗄️ Base de datos | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `DB_DRIVER_CLASS_NAME`, `JPA_DATABASE_PLATFORM`, `JPA_DDL_AUTO`, `JPA_SHOW_SQL` |
 | 🔐 JWT | `APP_JWT_SECRET`, `APP_JWT_EXPIRATION_SECONDS`, `APP_JWT_REFRESH_EXPIRATION_HOURS` |

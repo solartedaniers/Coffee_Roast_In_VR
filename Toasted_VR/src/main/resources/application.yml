@@ -5,7 +5,8 @@
     application:
       name: Toasted_VR
     config:
-      import: optional:file:./.env[.properties],optional:file:./Toasted_VR/.env[.properties]
+      # Carga el .env de la raíz tanto si corro el backend desde la raíz como desde Toasted_VR/.
+      import: optional:file:./.env[.properties],optional:file:../.env[.properties]
 
     datasource:
       url: ${DB_URL:jdbc:postgresql://localhost:5432/toasted_vr_db}

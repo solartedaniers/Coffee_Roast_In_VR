@@ -32,19 +32,19 @@ Queda en `http://127.0.0.1:8083`. El backend corriendo en el host lo encuentra c
 
 ### 🐳 Con Docker, junto al backend
 
-`docker-compose.simulator.yml` agrega el servicio `roast-simulator`, igual que los compose del backend y del frontend. La imagen se construye desde la raíz del repo porque necesita la carpeta del dominio de la web; `Dockerfile.dockerignore` deja entrar solo esa carpeta y `roast-simulator/`, sin tests. Desde la raíz del repo, en PowerShell:
+El `docker-compose.yml` de la raíz incluye el servicio `roast-simulator` junto al backend y al frontend, y toma sus valores del `.env` de la raíz. La imagen se construye desde la raíz del repo porque necesita la carpeta del dominio de la web; `Dockerfile.dockerignore` deja entrar solo esa carpeta y `roast-simulator/`, sin tests. Desde la raíz del repo, en PowerShell:
 
 ```powershell
-docker compose --env-file .\Toasted_VR\.env -f .\docker-compose.yml -f .\Toasted_VR\docker-compose.backend.yml -f .\toasted_vr_frontend\docker-compose.frontend.yml -f .\roast-simulator\docker-compose.simulator.yml up --build -d
+docker compose up -d --build
 ```
 
 ▶️ Para levantar solo el simulador:
 
 ```powershell
-docker compose -f .\docker-compose.yml -f .\roast-simulator\docker-compose.simulator.yml up --build -d roast-simulator
+docker compose up -d --build roast-simulator
 ```
 
-🛑 Para detenerlo, el mismo comando con `down` en vez de `up --build -d`.
+🛑 Para detener solo el simulador uso `docker compose stop roast-simulator`.
 
 🔒 El backend en Docker lo encuentra por el nombre del servicio, `DOCKER_ROAST_SIMULATOR_BASE_URL` (por defecto `http://roast-simulator:8083`). Dentro del contenedor el simulador escucha en `0.0.0.0`, que es la interfaz del contenedor y no la del host, y el puerto se publica solo en `127.0.0.1:8083` para probarlo con curl desde el mismo PC: nadie en la red llega a él.
 

@@ -103,7 +103,9 @@ def build_router(services: Services) -> APIRouter:
 
 
 def warm_up(services: Services) -> None:
-    """Primero las frases fijas del asistente y después las de las alertas."""
+    """Primero los modelos locales, después las frases fijas del asistente y las de las alertas."""
+    if services.preloader is not None:
+        services.preloader.preload()
     if services.voice is not None:
         services.voice.warm_up(services.voice_warm_up_seconds)
     if services.alerts is not None:
@@ -124,7 +126,7 @@ def create_app(services: Services, ensure_schema: bool = True) -> FastAPI:
                     services.voice_schema.ensure()
                 except Exception as error:
                     log.warning("Could not prepare the voice assistant tables: %s", error)
-        if services.voice is not None or services.alerts is not None:
+        if services.voice is not None or services.alerts is not None or services.preloader is not None:
             # En segundo plano para no demorar el arranque si Azure tarda o no hay Internet.
             threading.Thread(target=warm_up, args=(services,), daemon=True).start()
         yield

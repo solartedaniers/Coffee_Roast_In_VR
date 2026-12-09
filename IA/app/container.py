@@ -17,6 +17,7 @@ from app.feedback.providers.groq import GroqFeedbackProvider, GroqOptions
 from app.feedback.providers.ollama import OllamaFeedbackProvider, OllamaOptions
 from app.feedback.service import FeedbackService
 from app.feedback.text_cleaner import FeedbackTextCleaner
+from app.local_models import LocalModelPreloader, OllamaPreload
 from app.net.bounded_http import BoundedHttpClient, HttpTimeout
 from app.rag.chunk_filters import (
     ChunkFilter,
@@ -42,6 +43,7 @@ from app.voice.assembly import build_voice, voice_base_urls
 from app.voice.messages import VoiceMessages
 from app.voice.schema import VoiceSchema
 from app.voice.service import VoiceAssistantService
+from app.voice.transcription.faster_whisper import FasterWhisperTranscriber
 from app.voice.speech.text_speech import TextSpeech
 
 MILLIS_PER_SECOND = 1000
@@ -65,6 +67,7 @@ class Services:
     evaluation: RoastEvaluationService | None = None
     # Lectura en voz alta de la nota y la retroalimentación; usa la misma cadena de voces del asistente.
     speech: TextSpeech | None = None
+    preloader: LocalModelPreloader | None = None
 
 
 def seconds(millis: int) -> float:
@@ -171,6 +174,22 @@ def build_grader(settings: Settings, http: BoundedHttpClient) -> RubricGrader:
             read_timeout_seconds=seconds(settings.evaluation_groq_read_timeout_millis)))
 
 
+def uses_ollama_llm(settings: Settings) -> bool:
+    return ("ollama" in settings.feedback_provider_chain or settings.voice_answer_provider == "ollama"
+            or settings.evaluation_provider == "ollama")
+
+
+def build_preloader(settings: Settings, http: BoundedHttpClient, embeddings: OllamaEmbeddings,
+                    voice: VoiceAssistantService) -> LocalModelPreloader:
+    ollama = OllamaPreload(
+        settings.ollama_base_url, settings.ollama_model, settings.ollama_keep_alive_value, settings.ollama_num_ctx,
+        HttpTimeout(seconds(settings.ollama_connect_timeout_millis), seconds(settings.ollama_read_timeout_millis)),
+    ) if uses_ollama_llm(settings) else None
+    whisper = next((transcriber for transcriber in voice.pipeline.transcription.transcribers
+                    if isinstance(transcriber, FasterWhisperTranscriber)), None)
+    return LocalModelPreloader(http, ollama, embeddings, whisper)
+
+
 def build_services(settings: Settings) -> Services:
     http = build_http(settings)
     database = build_database(settings)
@@ -199,4 +218,5 @@ def build_services(settings: Settings) -> Services:
                     evaluation=build_evaluation(settings, http),
                     speech=TextSpeech(voice.pipeline.speech, settings.voice_speech_max_chars,
                                       settings.voice_speech_cache_max_entries,
-                                      seconds(settings.voice_total_timeout_millis)))
+                                      seconds(settings.voice_total_timeout_millis)),
+                    preloader=build_preloader(settings, http, embeddings, voice))

@@ -60,7 +60,7 @@
       voice-read-timeout-millis: ${AI_SERVICE_VOICE_READ_TIMEOUT_MILLIS:30000}
       # Paquete de alertas proactivas; debe ser mayor que ALERTS_PACKAGE_TIMEOUT_MILLIS del servicio IA.
       alerts-read-timeout-millis: ${AI_SERVICE_ALERTS_READ_TIMEOUT_MILLIS:30000}
-      # Calificación con la rúbrica, en segundo plano; mayor que EVALUATION_GROQ_READ_TIMEOUT_MILLIS del servicio IA.
+      # Calificación con la rúbrica, en segundo plano; mayor que EVALUATION_OLLAMA_READ_TIMEOUT_MILLIS del servicio IA.
       evaluation-read-timeout-millis: ${AI_SERVICE_EVALUATION_READ_TIMEOUT_MILLIS:40000}
       # Lectura en voz alta de la nota y la retroalimentación; mayor que VOICE_TOTAL_TIMEOUT_MILLIS del servicio IA.
       speech-read-timeout-millis: ${AI_SERVICE_SPEECH_READ_TIMEOUT_MILLIS:30000}
@@ -142,7 +142,7 @@
       ai-weight: ${ROAST_EVALUATION_AI_WEIGHT:0.3}
       defect-score-cap: ${ROAST_EVALUATION_DEFECT_SCORE_CAP:50}
       # Proceso en segundo plano: cada poll-millis califica hasta batch-size sesiones pendientes. Si
-      # el servicio IA o Groq fallan reintenta tras base-retry-seconds, duplicando la espera hasta
+      # el servicio IA o el modelo fallan reintenta tras base-retry-seconds, duplicando la espera hasta
       # max-retry-seconds, y a los max-attempts intentos la deja sin calificación de IA.
       scheduler-enabled: ${ROAST_EVALUATION_SCHEDULER_ENABLED:true}
       poll-millis: ${ROAST_EVALUATION_POLL_MILLIS:5000}

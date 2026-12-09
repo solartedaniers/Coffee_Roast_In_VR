@@ -154,9 +154,9 @@ class RoastEvaluationProcessorIntegrationTests {
     }
 
     @Test
-    void retriesLaterWithAGrowingWaitWhenGroqFails() {
+    void retriesLaterWithAGrowingWaitWhenTheModelFails() {
         RoastEvaluation evaluation = pendingEvaluation(RoastingResult.PERFECT, 74);
-        when(client.evaluate(TRACE)).thenThrow(new AiServiceUnavailableException("Groq sin cuota", null));
+        when(client.evaluate(TRACE)).thenThrow(new AiServiceUnavailableException("Ollama no respondió", null));
         LocalDateTime before = LocalDateTime.now();
 
         processor.processDue();
@@ -164,7 +164,7 @@ class RoastEvaluationProcessorIntegrationTests {
         RoastEvaluation waiting = reload(evaluation);
         assertThat(waiting.getStatus()).isEqualTo(RoastEvaluationStatus.PENDING);
         assertThat(waiting.getAttempts()).isEqualTo(1);
-        assertThat(waiting.getLastError()).isEqualTo("Groq sin cuota");
+        assertThat(waiting.getLastError()).isEqualTo("Ollama no respondió");
         assertThat(waiting.getNextAttemptAt()).isAfterOrEqualTo(before.plusSeconds(30));
         assertThat(waiting.getFinalScore()).isNull();
         // Todavía no le toca: no se vuelve a llamar al servicio IA.

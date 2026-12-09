@@ -130,7 +130,7 @@ def test_builds_the_real_voice_assistant_without_contacting_anything(settings):
     services = build_services(settings)
 
     pipeline = services.voice.pipeline
-    assert [t.name for t in pipeline.transcription.transcribers] == ["groq", "azure"]
-    assert [s.name for s in pipeline.speech.synthesizers] == ["azure", "piper"]
-    assert pipeline.answerer.options.model == "openai/gpt-oss-20b"
+    assert [t.name for t in pipeline.transcription.transcribers] == ["faster-whisper"]
+    assert [s.name for s in pipeline.speech.synthesizers] == ["piper"]
+    assert pipeline.answerer.name == "ollama" and pipeline.answerer.options.model == "phi4-mini"
     assert services.voice_max_audio_bytes == 600_000

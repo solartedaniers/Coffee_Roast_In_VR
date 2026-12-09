@@ -6,10 +6,12 @@ from app.net.bounded_http import BoundedHttpClient
 from app.rag.chunk_search import ChunkSearch
 from app.rag.citations import CitationResolver
 from app.rag.database import Database
+from app.voice.answer.base import VoiceAnswerer
 from app.voice.answer.groq import GroqAnswerOptions, GroqVoiceAnswerer
 from app.voice.answer.figures import SupportedFigures
 from app.voice.answer.grounding import AnswerGrounding, SpokenTextLimiter
 from app.voice.answer.guide import load_roast_guide
+from app.voice.answer.ollama import OllamaAnswerOptions, OllamaVoiceAnswerer
 from app.voice.answer.prompt import VoiceAnswerPromptBuilder
 from app.voice.answer.retriever import QuestionPassageRetriever
 from app.voice.audio import WaveLimits, WaveValidator
@@ -27,6 +29,7 @@ from app.voice.speech.quota import MonthlyCharacterQuota
 from app.voice.transcription.azure import AzureTranscriber, AzureTranscriptionOptions
 from app.voice.transcription.base import Transcriber
 from app.voice.transcription.chain import TranscriptionChain
+from app.voice.transcription.faster_whisper import FasterWhisperOptions, FasterWhisperTranscriber
 from app.voice.transcription.groq import GroqTranscriber, GroqTranscriptionOptions
 
 MILLIS_PER_SECOND = 1000
@@ -51,6 +54,11 @@ def service_path(path: Path | None) -> Path | None:
 
 def build_transcribers(settings: Settings, http: BoundedHttpClient) -> dict[str, Transcriber]:
     return {
+        "faster-whisper": FasterWhisperTranscriber(FasterWhisperOptions(
+            model_dir=service_path(settings.faster_whisper_model_dir), compute_type=settings.faster_whisper_compute_type,
+            cpu_threads=settings.faster_whisper_cpu_threads, beam_size=settings.faster_whisper_beam_size,
+            # El mismo vocabulario del tueste que se le da a Whisper en Groq.
+            language=settings.faster_whisper_language, prompt=settings.groq_transcription_prompt)),
         "groq": GroqTranscriber(http, GroqTranscriptionOptions(
             base_url=settings.groq_base_url, api_key=settings.groq_api_key, model=settings.groq_transcription_model,
             language=settings.groq_transcription_language, prompt=settings.groq_transcription_prompt,
@@ -93,6 +101,23 @@ def build_speech(settings: Settings, http: BoundedHttpClient, database: Database
     return SpeechChain([synthesizers[name] for name in settings.speech_provider_chain], {AZURE_QUOTA_PROVIDER: quota})
 
 
+def build_answerer(settings: Settings, http: BoundedHttpClient) -> VoiceAnswerer:
+    if settings.voice_answer_provider == "ollama":
+        return OllamaVoiceAnswerer(http, OllamaAnswerOptions(
+            base_url=settings.ollama_base_url, model=settings.ollama_model,
+            keep_alive=settings.ollama_keep_alive_value, temperature=settings.ollama_voice_temperature,
+            num_predict=settings.ollama_voice_num_predict, num_ctx=settings.ollama_num_ctx,
+            connect_timeout_seconds=seconds(settings.ollama_connect_timeout_millis),
+            read_timeout_seconds=seconds(settings.ollama_read_timeout_millis)))
+    return GroqVoiceAnswerer(http, GroqAnswerOptions(
+        base_url=settings.groq_base_url, api_key=settings.groq_api_key, model=settings.voice_groq_model,
+        temperature=settings.voice_groq_temperature,
+        max_completion_tokens=settings.voice_groq_max_completion_tokens,
+        reasoning_effort=settings.voice_groq_reasoning_effort,
+        connect_timeout_seconds=seconds(settings.groq_connect_timeout_millis),
+        read_timeout_seconds=seconds(settings.voice_groq_read_timeout_millis)))
+
+
 def build_voice(settings: Settings, http: BoundedHttpClient, database: Database, chunk_search: ChunkSearch,
                 citations: CitationResolver) -> VoiceAssistantService:
     messages = VoiceMessages.from_file(settings.voice_messages_file)
@@ -107,14 +132,9 @@ def build_voice(settings: Settings, http: BoundedHttpClient, database: Database,
                                          settings.voice_max_transcript_chars),
         retriever=QuestionPassageRetriever(chunk_search, citations, settings.voice_rag_top_k),
         prompt_builder=VoiceAnswerPromptBuilder(settings.voice_answer_max_sentences,
-                                                load_roast_guide(settings.voice_roast_guide_file)),
-        answerer=GroqVoiceAnswerer(http, GroqAnswerOptions(
-            base_url=settings.groq_base_url, api_key=settings.groq_api_key, model=settings.voice_groq_model,
-            temperature=settings.voice_groq_temperature,
-            max_completion_tokens=settings.voice_groq_max_completion_tokens,
-            reasoning_effort=settings.voice_groq_reasoning_effort,
-            connect_timeout_seconds=seconds(settings.groq_connect_timeout_millis),
-            read_timeout_seconds=seconds(settings.voice_groq_read_timeout_millis))),
+                                                load_roast_guide(settings.voice_roast_guide_file,
+                                                                 settings.voice_guide_max_chars)),
+        answerer=build_answerer(settings, http),
         grounding=AnswerGrounding(messages.abstention, SpokenTextLimiter(settings.voice_answer_max_sentences,
                                                                          settings.voice_answer_max_chars),
                                   SupportedFigures(settings.voice_figure_tolerance)),

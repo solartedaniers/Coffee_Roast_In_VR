@@ -11,7 +11,7 @@ BASE_URL = "http://localhost:11434"
 
 def embeddings_with(handler, dimensions=3) -> OllamaEmbeddings:
     http = BoundedHttpClient([BASE_URL], 1_000_000, transport=httpx.MockTransport(handler))
-    return OllamaEmbeddings(http, BASE_URL, "nomic-embed-text", dimensions, HttpTimeout(1, 1))
+    return OllamaEmbeddings(http, BASE_URL, "nomic-embed-text", dimensions, HttpTimeout(1, 1), -1)
 
 
 def test_sends_the_texts_to_the_embed_endpoint():
@@ -25,7 +25,7 @@ def test_sends_the_texts_to_the_embed_endpoint():
     vectors = embeddings_with(handler).embed(["uno", "dos"])
 
     assert seen["url"] == "http://localhost:11434/api/embed"
-    assert seen["body"] == {"model": "nomic-embed-text", "input": ["uno", "dos"]}
+    assert seen["body"] == {"model": "nomic-embed-text", "input": ["uno", "dos"], "keep_alive": -1}
     assert vectors == [[0.1, 0.2, 0.3], [0.4, 0.5, 0.6]]
 
 

@@ -5,7 +5,9 @@ from app.alerts.catalog import AlertCatalog
 from app.alerts.package import AlertPackageBuilder
 from app.config import Settings
 from app.evaluation.grader import GroqGraderOptions, GroqRubricGrader
+from app.evaluation.ollama_grader import OllamaGraderOptions, OllamaRubricGrader
 from app.evaluation.rubric import Rubric
+from app.evaluation.rubric_grader import RubricGrader
 from app.evaluation.service import RoastEvaluationService
 from app.feedback.cache import FeedbackCache
 from app.feedback.prompt_builder import FeedbackPromptBuilder
@@ -15,6 +17,7 @@ from app.feedback.providers.groq import GroqFeedbackProvider, GroqOptions
 from app.feedback.providers.ollama import OllamaFeedbackProvider, OllamaOptions
 from app.feedback.service import FeedbackService
 from app.feedback.text_cleaner import FeedbackTextCleaner
+from app.local_models import LocalModelPreloader, OllamaPreload
 from app.net.bounded_http import BoundedHttpClient, HttpTimeout
 from app.rag.chunk_filters import (
     ChunkFilter,
@@ -40,6 +43,7 @@ from app.voice.assembly import build_voice, voice_base_urls
 from app.voice.messages import VoiceMessages
 from app.voice.schema import VoiceSchema
 from app.voice.service import VoiceAssistantService
+from app.voice.transcription.faster_whisper import FasterWhisperTranscriber
 from app.voice.speech.text_speech import TextSpeech
 
 MILLIS_PER_SECOND = 1000
@@ -63,6 +67,7 @@ class Services:
     evaluation: RoastEvaluationService | None = None
     # Lectura en voz alta de la nota y la retroalimentación; usa la misma cadena de voces del asistente.
     speech: TextSpeech | None = None
+    preloader: LocalModelPreloader | None = None
 
 
 def seconds(millis: int) -> float:
@@ -78,16 +83,16 @@ def build_providers(settings: Settings, http: BoundedHttpClient) -> dict[str, Fe
             connect_timeout_seconds=seconds(settings.groq_connect_timeout_millis),
             read_timeout_seconds=seconds(settings.groq_read_timeout_millis))),
         "ollama": OllamaFeedbackProvider(http, OllamaOptions(
-            base_url=settings.ollama_base_url, model=settings.ollama_feedback_model,
-            keep_alive=settings.ollama_keep_alive, temperature=settings.ollama_temperature,
-            num_predict=settings.ollama_num_predict,
+            base_url=settings.ollama_base_url, model=settings.ollama_model,
+            keep_alive=settings.ollama_keep_alive_value, temperature=settings.ollama_temperature,
+            num_predict=settings.ollama_num_predict, num_ctx=settings.ollama_num_ctx,
             connect_timeout_seconds=seconds(settings.ollama_connect_timeout_millis),
             read_timeout_seconds=seconds(settings.ollama_read_timeout_millis))),
     }
 
 
 def provider_configuration(settings: Settings) -> str:
-    models = {"groq": settings.groq_model, "ollama": settings.ollama_feedback_model}
+    models = {"groq": settings.groq_model, "ollama": settings.ollama_model}
     return ",".join(f"{name}:{models[name]}" for name in settings.feedback_provider_chain)
 
 
@@ -105,7 +110,8 @@ def build_embeddings(settings: Settings, http: BoundedHttpClient) -> OllamaEmbed
     return OllamaEmbeddings(http, settings.ollama_base_url, settings.rag_embedding_model,
                             settings.rag_embedding_dimensions,
                             HttpTimeout(seconds(settings.ollama_connect_timeout_millis),
-                                        seconds(settings.ollama_read_timeout_millis)))
+                                        seconds(settings.ollama_read_timeout_millis)),
+                            settings.ollama_keep_alive_value)
 
 
 def build_citations(settings: Settings) -> CitationResolver:
@@ -143,15 +149,45 @@ def build_chunk_filters(settings: Settings) -> list[ChunkFilter]:
     return filters
 
 
-def build_evaluation(settings: Settings, http: BoundedHttpClient) -> RoastEvaluationService:
-    return RoastEvaluationService(Rubric.from_file(settings.evaluation_rubric_file), GroqRubricGrader(
+def build_evaluation(settings: Settings, http: BoundedHttpClient) -> RoastEvaluationService | None:
+    """Con EVALUATION_PROVIDER=none no hay servicio y la ruta /evaluation no existe."""
+    if settings.evaluation_provider == "none":
+        return None
+    return RoastEvaluationService(Rubric.from_file(settings.evaluation_rubric_file), build_grader(settings, http))
+
+
+def build_grader(settings: Settings, http: BoundedHttpClient) -> RubricGrader:
+    if settings.evaluation_provider == "ollama":
+        return OllamaRubricGrader(http, OllamaGraderOptions(
+            base_url=settings.ollama_base_url, model=settings.ollama_model,
+            keep_alive=settings.ollama_keep_alive_value, temperature=settings.evaluation_ollama_temperature,
+            seed=settings.evaluation_ollama_seed, num_predict=settings.evaluation_ollama_num_predict,
+            num_ctx=settings.ollama_num_ctx, connect_timeout_seconds=seconds(settings.ollama_connect_timeout_millis),
+            read_timeout_seconds=seconds(settings.evaluation_ollama_read_timeout_millis)))
+    return GroqRubricGrader(
         http, GroqGraderOptions(
             base_url=settings.groq_base_url, api_key=settings.groq_api_key, model=settings.evaluation_groq_model,
             temperature=settings.evaluation_groq_temperature, seed=settings.evaluation_groq_seed,
             max_completion_tokens=settings.evaluation_groq_max_completion_tokens,
             reasoning_effort=settings.evaluation_groq_reasoning_effort,
             connect_timeout_seconds=seconds(settings.groq_connect_timeout_millis),
-            read_timeout_seconds=seconds(settings.evaluation_groq_read_timeout_millis))))
+            read_timeout_seconds=seconds(settings.evaluation_groq_read_timeout_millis)))
+
+
+def uses_ollama_llm(settings: Settings) -> bool:
+    return ("ollama" in settings.feedback_provider_chain or settings.voice_answer_provider == "ollama"
+            or settings.evaluation_provider == "ollama")
+
+
+def build_preloader(settings: Settings, http: BoundedHttpClient, embeddings: OllamaEmbeddings,
+                    voice: VoiceAssistantService) -> LocalModelPreloader:
+    ollama = OllamaPreload(
+        settings.ollama_base_url, settings.ollama_model, settings.ollama_keep_alive_value, settings.ollama_num_ctx,
+        HttpTimeout(seconds(settings.ollama_connect_timeout_millis), seconds(settings.ollama_read_timeout_millis)),
+    ) if uses_ollama_llm(settings) else None
+    whisper = next((transcriber for transcriber in voice.pipeline.transcription.transcribers
+                    if isinstance(transcriber, FasterWhisperTranscriber)), None)
+    return LocalModelPreloader(http, ollama, embeddings, whisper)
 
 
 def build_services(settings: Settings) -> Services:
@@ -182,4 +218,5 @@ def build_services(settings: Settings) -> Services:
                     evaluation=build_evaluation(settings, http),
                     speech=TextSpeech(voice.pipeline.speech, settings.voice_speech_max_chars,
                                       settings.voice_speech_cache_max_entries,
-                                      seconds(settings.voice_total_timeout_millis)))
+                                      seconds(settings.voice_total_timeout_millis)),
+                    preloader=build_preloader(settings, http, embeddings, voice))

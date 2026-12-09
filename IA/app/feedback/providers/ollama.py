@@ -14,9 +14,10 @@ STOP_SEQUENCES = ["\n\n"]
 class OllamaOptions:
     base_url: str
     model: str
-    keep_alive: str
+    keep_alive: str | int
     temperature: float
     num_predict: int
+    num_ctx: int
     connect_timeout_seconds: float
     read_timeout_seconds: float
 
@@ -38,7 +39,8 @@ class OllamaFeedbackProvider:
             "stream": False,
             "keep_alive": self.options.keep_alive,
             "stop": STOP_SEQUENCES,
-            "options": {"temperature": self.options.temperature, "num_predict": self.options.num_predict},
+            "options": {"temperature": self.options.temperature, "num_predict": self.options.num_predict,
+                        "num_ctx": self.options.num_ctx},
         }
 
     def generate(self, prompt: str, time_budget_seconds: float) -> str:

@@ -41,7 +41,7 @@ Así es como Unity le hace una pregunta por voz al asistente durante el tueste. 
   "answer": "Texto de 2 o 3 frases para mostrar como subtítulo.",
   "citations": [{"fileName": "cafe-manual-de-tostado_1.pdf", "pageNumber": 8, "title": "Manual básico..."}],
   "audio": {"format": "wav", "sampleRateHz": 22050, "base64": "UklGR..."},
-  "providers": {"transcription": "groq", "answer": "groq", "speech": "azure"},
+  "providers": {"transcription": "faster-whisper", "answer": "ollama", "speech": "piper"},
   "latency": {"transcriptionMillis": 1047, "retrievalMillis": 719, "answerMillis": 1219, "speechMillis": 2953, "totalMillis": 5938}
 }
 ```
@@ -50,7 +50,7 @@ Así es como Unity le hace una pregunta por voz al asistente durante el tueste. 
   - `ANSWERED`: respuesta basada en los PDFs o en el estado del tueste.
   - `ABSTAINED`: no hay información para responder; `answer` dice que no sabe e invita a preguntar sobre el tueste.
   - `UNAVAILABLE`: algún proveedor falló; `answer` es una frase fija ("No puedo responder en este momento, sigue con tu tueste.").
-- `audio` es un WAV PCM16 mono codificado en base64 (22 050 Hz con Azure o con Piper). Puede venir `null` si no se pudo generar ninguna voz: en ese caso Unity muestra solo el texto.
+- `audio` es un WAV PCM16 mono codificado en base64 (22 050 Hz con Piper). Puede venir `null` si no se pudo generar ninguna voz: en ese caso Unity muestra solo el texto.
 - `question` es lo que entendió la transcripción; puede ser `null` en `UNAVAILABLE`.
 
 ## Errores

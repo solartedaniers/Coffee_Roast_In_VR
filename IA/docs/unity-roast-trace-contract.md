@@ -98,7 +98,7 @@ La respuesta del `POST` y de `GET /api/v1/roasting/sessions/{id}` trae tres camp
   - `PENDING`: la IA califica en segundo plano. Al guardar casi siempre llega así; Unity vuelve a pedir `GET /api/v1/roasting/sessions/{id}` cada 5 s hasta que cambie (la web se rinde a los 2 min).
   - `COMPLETED`: ya tiene la nota final combinada y la justificación de cada criterio.
   - `NOT_APPLICABLE`: la IA no califica, y `skipReason` dice por qué (`NO_TRACE`, `INVALID_TRACE`, `AUTO_MODE`, `NO_CRITERIA`). Vale la nota de las reglas.
-  - `FAILED`: Groq no respondió después de todos los reintentos. Vale la nota de las reglas.
+  - `FAILED`: el modelo no respondió después de todos los reintentos, o la calificación con IA está apagada (`EVALUATION_PROVIDER=none`). Vale la nota de las reglas.
 - Si el resultado tiene un defecto (`RAW`, `BURNED` o `BAKED`), la nota final no pasa de 50 (`defectCapApplied: true`).
 
 ## Los criterios

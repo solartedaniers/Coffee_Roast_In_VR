@@ -29,6 +29,7 @@ from app.voice.speech.quota import MonthlyCharacterQuota
 from app.voice.transcription.azure import AzureTranscriber, AzureTranscriptionOptions
 from app.voice.transcription.base import Transcriber
 from app.voice.transcription.chain import TranscriptionChain
+from app.voice.transcription.faster_whisper import FasterWhisperOptions, FasterWhisperTranscriber
 from app.voice.transcription.groq import GroqTranscriber, GroqTranscriptionOptions
 
 MILLIS_PER_SECOND = 1000
@@ -53,6 +54,11 @@ def service_path(path: Path | None) -> Path | None:
 
 def build_transcribers(settings: Settings, http: BoundedHttpClient) -> dict[str, Transcriber]:
     return {
+        "faster-whisper": FasterWhisperTranscriber(FasterWhisperOptions(
+            model_dir=service_path(settings.faster_whisper_model_dir), compute_type=settings.faster_whisper_compute_type,
+            cpu_threads=settings.faster_whisper_cpu_threads, beam_size=settings.faster_whisper_beam_size,
+            # El mismo vocabulario del tueste que se le da a Whisper en Groq.
+            language=settings.faster_whisper_language, prompt=settings.groq_transcription_prompt)),
         "groq": GroqTranscriber(http, GroqTranscriptionOptions(
             base_url=settings.groq_base_url, api_key=settings.groq_api_key, model=settings.groq_transcription_model,
             language=settings.groq_transcription_language, prompt=settings.groq_transcription_prompt,

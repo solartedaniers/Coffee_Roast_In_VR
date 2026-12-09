@@ -7,7 +7,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 SERVICE_ROOT = Path(__file__).resolve().parents[1]
 SUPPORTED_FEEDBACK_PROVIDERS = frozenset({"groq", "ollama"})
-SUPPORTED_TRANSCRIPTION_PROVIDERS = frozenset({"groq", "azure"})
+SUPPORTED_TRANSCRIPTION_PROVIDERS = frozenset({"groq", "azure", "faster-whisper"})
 SUPPORTED_SPEECH_PROVIDERS = frozenset({"azure", "piper"})
 
 
@@ -115,6 +115,13 @@ class Settings(BaseSettings):
         "tiempo de desarrollo, reacción de Maillard, secado, tambor, gas.")
     groq_transcription_read_timeout_millis: int = Field(default=8_000, gt=0)
     voice_max_transcript_chars: int = Field(default=500, gt=0)
+    # Whisper local (extra opcional "local-voice"). La carpeta del modelo se descarga una vez a mano.
+    faster_whisper_model_dir: Path | None = Path("voice-runtime/faster-whisper-small")
+    faster_whisper_compute_type: str = "int8"
+    # 0 deja que CTranslate2 elija según los núcleos del equipo.
+    faster_whisper_cpu_threads: int = Field(default=0, ge=0)
+    faster_whisper_beam_size: int = Field(default=1, gt=0)
+    faster_whisper_language: str = "es"
 
     # Groq redacta la respuesta hablada; sin respaldo local para no esperar a phi4-mini.
     voice_groq_model: str = "openai/gpt-oss-20b"

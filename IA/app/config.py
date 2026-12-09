@@ -51,7 +51,7 @@ class Settings(BaseSettings):
     groq_reasoning_effort: str = "low"
 
     # Orden de la cadena de respaldo: se prueba el primero y, si falla, el siguiente.
-    feedback_providers: str = "groq,ollama"
+    feedback_providers: str = "ollama"
     # Tiempo total de la cadena; debe ser menor que AI_SERVICE_FEEDBACK_READ_TIMEOUT_MILLIS del backend.
     feedback_total_timeout_millis: int = Field(default=125_000, gt=0)
     feedback_cache_ttl_seconds: int = Field(default=86_400, ge=0)
@@ -106,7 +106,7 @@ class Settings(BaseSettings):
     # Solo en memoria: el mismo tueste pedido otra vez no gasta caracteres, y el disco no crece por tueste.
     voice_speech_cache_max_entries: int = Field(default=20, ge=0)
 
-    voice_transcription_providers: str = "groq,azure"
+    voice_transcription_providers: str = "faster-whisper"
     groq_transcription_model: str = "whisper-large-v3-turbo"
     groq_transcription_language: str = "es"
     # Vocabulario para que Whisper escriba bien los términos del tueste (máximo 224 tokens).
@@ -129,13 +129,13 @@ class Settings(BaseSettings):
     voice_groq_max_completion_tokens: int = Field(default=700, gt=0)
     voice_groq_reasoning_effort: str = "low"
     voice_groq_read_timeout_millis: int = Field(default=10_000, gt=0)
-    voice_answer_provider: Literal["groq", "ollama"] = "groq"
+    voice_answer_provider: Literal["groq", "ollama"] = "ollama"
     ollama_voice_temperature: float = Field(default=0.2, ge=0)
     # Tope de la respuesta JSON de Ollama; si se corta, el JSON queda inválido y se responde la frase fija.
     ollama_voice_num_predict: int = Field(default=300, gt=0)
-    voice_rag_top_k: int = Field(default=3, gt=0)
+    voice_rag_top_k: int = Field(default=2, gt=0)
     # 0 manda la guía completa; con un número, solo las frases completas que caben en esos caracteres.
-    voice_guide_max_chars: int = Field(default=0, ge=0)
+    voice_guide_max_chars: int = Field(default=250, ge=0)
     voice_history_turns: int = Field(default=2, ge=0)
     voice_answer_max_sentences: int = Field(default=3, gt=0)
     voice_answer_max_chars: int = Field(default=450, gt=0)
@@ -156,7 +156,7 @@ class Settings(BaseSettings):
     # La capa F0 trae 500 000 caracteres al mes; al llegar a este límite se usa Piper.
     azure_tts_monthly_char_limit: int = Field(default=450_000, ge=0)
 
-    voice_speech_providers: str = "azure,piper"
+    voice_speech_providers: str = "piper"
     # Rutas relativas a IA/; voice-runtime/ no se sube a git (ver README).
     piper_executable: Path | None = Path("voice-runtime/piper/piper.exe")
     piper_model: Path | None = Path("voice-runtime/voices/es_MX-claude-high.onnx")
@@ -173,7 +173,7 @@ class Settings(BaseSettings):
     # por eso espera más que la retroalimentación. Sin respaldo: otro modelo daría otra nota.
     evaluation_rubric_file: Path = SERVICE_ROOT / "config" / "roast_rubric.json"
     # none apaga la calificación con IA: el backend recibe 404, la marca como no disponible y vale la nota de reglas.
-    evaluation_provider: Literal["groq", "ollama", "none"] = "groq"
+    evaluation_provider: Literal["groq", "ollama", "none"] = "none"
     evaluation_groq_model: str = "openai/gpt-oss-120b"
     evaluation_groq_temperature: float = Field(default=0, ge=0)
     evaluation_groq_seed: int = 1

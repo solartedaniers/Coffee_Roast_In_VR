@@ -57,8 +57,9 @@ def test_keeps_the_same_pgvector_table(settings):
     assert settings.rag_embedding_dimensions == 768
 
 
-def test_uses_groq_first_and_ollama_as_fallback(settings):
-    assert settings.feedback_provider_chain == ["groq", "ollama"]
+def test_by_default_no_session_data_leaves_the_machine(settings):
+    assert settings.feedback_provider_chain == ["ollama"]
+    assert settings.evaluation_provider == "none"
     assert settings.groq_model == "openai/gpt-oss-120b"
     assert settings.groq_api_key is None
 
@@ -99,8 +100,11 @@ def test_keeps_the_voice_assistant_defaults(settings):
     assert settings.voice_max_audio_bytes == 600_000
     assert settings.voice_max_concurrent_per_user == 1
     assert settings.voice_max_questions_per_minute == 6
-    assert settings.transcription_provider_chain == ["groq", "azure"]
-    assert settings.speech_provider_chain == ["azure", "piper"]
+    assert settings.transcription_provider_chain == ["faster-whisper"]
+    assert settings.speech_provider_chain == ["piper"]
+    assert settings.voice_answer_provider == "ollama"
+    assert settings.voice_rag_top_k == 2
+    assert settings.voice_guide_max_chars == 250
     assert settings.voice_groq_model == "openai/gpt-oss-20b"
     assert settings.azure_tts_voice == "es-CO-SalomeNeural"
     assert settings.azure_tts_monthly_char_limit == 450_000

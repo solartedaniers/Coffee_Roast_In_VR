@@ -165,12 +165,19 @@ class Settings(BaseSettings):
     # Calificación de las decisiones del jugador con la rúbrica. Corre en segundo plano desde el backend,
     # por eso espera más que la retroalimentación. Sin respaldo: otro modelo daría otra nota.
     evaluation_rubric_file: Path = SERVICE_ROOT / "config" / "roast_rubric.json"
+    # none apaga la calificación con IA: el backend recibe 404, la marca como no disponible y vale la nota de reglas.
+    evaluation_provider: Literal["groq", "ollama", "none"] = "groq"
     evaluation_groq_model: str = "openai/gpt-oss-120b"
     evaluation_groq_temperature: float = Field(default=0, ge=0)
     evaluation_groq_seed: int = 1
     evaluation_groq_max_completion_tokens: int = Field(default=2_048, gt=0)
     evaluation_groq_reasoning_effort: str = "low"
     evaluation_groq_read_timeout_millis: int = Field(default=30_000, gt=0)
+    evaluation_ollama_temperature: float = Field(default=0, ge=0)
+    evaluation_ollama_seed: int = 1
+    evaluation_ollama_num_predict: int = Field(default=600, gt=0)
+    # Menor que AI_SERVICE_EVALUATION_READ_TIMEOUT_MILLIS del backend (40000), igual que el de Groq.
+    evaluation_ollama_read_timeout_millis: int = Field(default=30_000, gt=0)
 
     @field_validator("feedback_providers")
     @classmethod

@@ -31,6 +31,8 @@ def main() -> int:
 
     settings = get_settings()
     service = build_evaluation(settings, build_http(settings))
+    if service is None:
+        raise SystemExit("EVALUATION_PROVIDER=none: elige groq u ollama para validar la rúbrica")
     cases = [case for case in load_cases(args.cases) if not args.only or case.trace.id in args.only]
     output = args.output or RESULTS_DIR / f"evaluation-{service.rubric.rubric_version}.json"
     header = {"rubricVersion": service.rubric.rubric_version, "model": settings.evaluation_groq_model,

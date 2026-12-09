@@ -3,7 +3,7 @@ import pytest
 from app.config import SERVICE_ROOT
 from app.evaluation.contracts import EvaluationRequest, EvaluationStatus
 from app.evaluation.facts import DecisionFactsExtractor
-from app.evaluation.grader import GradingUnavailable
+from app.evaluation.rubric_grader import GradingUnavailable
 from app.evaluation.service import RoastEvaluationService
 from app.evaluation.validation import ValidationRunner, describe_case, load_cases, summarize
 from tests.test_evaluation_prompt import RUBRIC

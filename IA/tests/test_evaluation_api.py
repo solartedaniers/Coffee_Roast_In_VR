@@ -2,7 +2,7 @@ from fastapi.testclient import TestClient
 
 from app.api import create_app
 from app.container import Services
-from app.evaluation.grader import GradingUnavailable
+from app.evaluation.rubric_grader import GradingUnavailable
 from app.evaluation.service import RoastEvaluationService
 from app.feedback.cache import FeedbackCache
 from tests.test_api import FakeFeedback, FakeIngestion

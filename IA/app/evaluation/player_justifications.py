@@ -10,7 +10,7 @@ from collections.abc import Callable
 from enum import StrEnum
 
 from app.evaluation.facts import Facts
-from app.evaluation.grader import GradingUnavailable, GroqRubricGrader
+from app.evaluation.rubric_grader import GradingUnavailable, RubricGrader
 from app.evaluation.justification_guard import JustificationGuard
 from app.evaluation.prompt import CriterionGrade, RubricPromptBuilder
 from app.evaluation.rubric import CriterionId, Rubric
@@ -26,7 +26,7 @@ class JustificationSource(StrEnum):
 
 
 class PlayerJustifications:
-    def __init__(self, rubric: Rubric, grader: GroqRubricGrader, prompts: RubricPromptBuilder):
+    def __init__(self, rubric: Rubric, grader: RubricGrader, prompts: RubricPromptBuilder):
         self.rubric = rubric
         self.grader = grader
         self.prompts = prompts

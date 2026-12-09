@@ -114,3 +114,14 @@ def test_shows_the_target_only_after_the_first_crack():
                        first_crack_elapsed_seconds=625, target_temperature=210.0)
 
     assert "Temperatura objetivo: 210.0 °C (faltan 8.7 °C)." in build(state=state).user
+
+
+def test_trims_the_guide_to_whole_sentences_that_fit():
+    path = SERVICE_ROOT / "config" / "roast_guide.json"
+    full = load_roast_guide(path)
+
+    trimmed = load_roast_guide(path, 250)
+
+    assert len(trimmed) <= 250 and full.startswith(trimmed) and trimmed.endswith(".")
+    assert load_roast_guide(path, 0) == full
+    assert load_roast_guide(path, 5) == full.split(". ")[0] + "."

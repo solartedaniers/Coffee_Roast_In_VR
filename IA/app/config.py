@@ -122,7 +122,13 @@ class Settings(BaseSettings):
     voice_groq_max_completion_tokens: int = Field(default=700, gt=0)
     voice_groq_reasoning_effort: str = "low"
     voice_groq_read_timeout_millis: int = Field(default=10_000, gt=0)
+    voice_answer_provider: Literal["groq", "ollama"] = "groq"
+    ollama_voice_temperature: float = Field(default=0.2, ge=0)
+    # Tope de la respuesta JSON de Ollama; si se corta, el JSON queda inválido y se responde la frase fija.
+    ollama_voice_num_predict: int = Field(default=300, gt=0)
     voice_rag_top_k: int = Field(default=3, gt=0)
+    # 0 manda la guía completa; con un número, solo las frases completas que caben en esos caracteres.
+    voice_guide_max_chars: int = Field(default=0, ge=0)
     voice_history_turns: int = Field(default=2, ge=0)
     voice_answer_max_sentences: int = Field(default=3, gt=0)
     voice_answer_max_chars: int = Field(default=450, gt=0)

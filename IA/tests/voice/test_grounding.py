@@ -4,7 +4,7 @@ import pytest
 
 from app.config import SERVICE_ROOT
 from app.rag.citations import Citation, RetrievedPassage
-from app.voice.answer.groq import ModelAnswer
+from app.voice.answer.base import ModelAnswer
 from app.voice.answer.figures import SupportedFigures
 from app.voice.answer.grounding import AnswerGrounding, SpokenTextLimiter
 from app.voice.answer.prompt import AnswerPrompt

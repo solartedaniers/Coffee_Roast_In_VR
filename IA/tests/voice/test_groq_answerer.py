@@ -5,7 +5,8 @@ import pytest
 from pydantic import SecretStr
 
 from app.net.bounded_http import BoundedHttpClient
-from app.voice.answer.groq import AnswerUnavailable, GroqAnswerOptions, GroqVoiceAnswerer, ModelAnswer
+from app.voice.answer.base import AnswerUnavailable, ModelAnswer
+from app.voice.answer.groq import GroqAnswerOptions, GroqVoiceAnswerer
 from app.voice.answer.prompt import AnswerPrompt
 
 BASE_URL = "https://api.groq.com/openai/v1"

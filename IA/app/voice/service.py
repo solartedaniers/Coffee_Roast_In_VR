@@ -4,7 +4,7 @@ import time
 from dataclasses import dataclass
 
 from app.rag.citations import Citation
-from app.voice.answer.groq import AnswerUnavailable, GroqVoiceAnswerer
+from app.voice.answer.base import AnswerUnavailable, VoiceAnswerer
 from app.voice.answer.grounding import AnswerGrounding
 from app.voice.answer.prompt import ConversationTurn, VoiceAnswerPromptBuilder
 from app.voice.answer.retriever import QuestionPassageRetriever
@@ -61,7 +61,7 @@ class VoicePipeline:
     transcription: TranscriptionChain
     retriever: QuestionPassageRetriever
     prompt_builder: VoiceAnswerPromptBuilder
-    answerer: GroqVoiceAnswerer
+    answerer: VoiceAnswerer
     grounding: AnswerGrounding
     speech: SpeechChain
     phrases: PhraseAudioCache

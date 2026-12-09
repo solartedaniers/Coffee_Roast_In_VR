@@ -1,5 +1,6 @@
 import io
 import threading
+import wave
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -15,6 +16,21 @@ class FasterWhisperOptions:
     beam_size: int
     language: str
     prompt: str
+
+
+PCM16_FULL_SCALE = 32768.0
+
+
+def wav_samples(wav: bytes):
+    """Muestras float32 en [-1, 1] del WAV PCM16 mono que ya validó WaveValidator.
+
+    Se pasan así a Whisper para no depender de PyAV: faster-whisper 1.2.1 usa un argumento que
+    las versiones nuevas de PyAV (19) ya no aceptan."""
+    import numpy
+
+    with wave.open(io.BytesIO(wav)) as source:
+        frames = source.readframes(source.getnframes())
+    return numpy.frombuffer(frames, dtype="<i2").astype(numpy.float32) / PCM16_FULL_SCALE
 
 
 def load_whisper_model(options: FasterWhisperOptions):
@@ -52,7 +68,7 @@ class FasterWhisperTranscriber:
         # ponytail: corre en el proceso y no se puede cortar a mitad; con audios de 15 s como máximo tarda pocos segundos.
         self.load()
         try:
-            segments, _ = self.model.transcribe(io.BytesIO(wav), language=self.options.language,
+            segments, _ = self.model.transcribe(wav_samples(wav), language=self.options.language,
                                                 beam_size=self.options.beam_size, temperature=0,
                                                 initial_prompt=self.options.prompt or None,
                                                 condition_on_previous_text=False)

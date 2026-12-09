@@ -15,7 +15,7 @@ from app.voice.history import VoiceExchange, VoiceExchangeRepository
 from app.voice.limits import UserRequestLimiter
 from app.voice.messages import VoiceMessages
 from app.voice.speech.base import SynthesizedAudio
-from app.voice.speech.chain import SpeechChain
+from app.voice.speech.output import SpeechOutput
 from app.voice.speech.phrase_cache import PhraseAudioCache
 from app.voice.transcription.base import TranscriptionUnavailable
 from app.voice.transcription.question import QuestionTranscription
@@ -63,7 +63,7 @@ class VoicePipeline:
     prompt_builder: VoiceAnswerPromptBuilder
     answerer: VoiceAnswerer
     grounding: AnswerGrounding
-    speech: SpeechChain
+    speech: SpeechOutput
     phrases: PhraseAudioCache
     history: VoiceExchangeRepository
 

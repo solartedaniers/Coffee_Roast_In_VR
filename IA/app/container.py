@@ -37,7 +37,7 @@ from app.rag.pdf_text_cleaner import PdfTextCleaner
 from app.rag.sentence_splitter import CleaningTextSplitter, SentenceTextSplitter
 from app.rag.text_splitter import CharacterTextSplitter, TextSplitter
 from app.roast_reference import DevelopmentTimeRange
-from app.voice.assembly import build_voice, voice_base_urls
+from app.voice.assembly import build_voice
 from app.voice.messages import VoiceMessages
 from app.voice.schema import VoiceSchema
 from app.voice.service import VoiceAssistantService
@@ -86,7 +86,7 @@ def provider_configuration(settings: Settings) -> str:
 
 
 def build_http(settings: Settings) -> BoundedHttpClient:
-    return BoundedHttpClient([settings.groq_base_url, settings.ollama_base_url, *voice_base_urls(settings)],
+    return BoundedHttpClient([settings.groq_base_url, settings.ollama_base_url],
                              settings.http_max_response_bytes)
 
 

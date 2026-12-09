@@ -17,7 +17,7 @@ from app.voice.messages import VoiceMessages
 from app.voice.service import VoiceAssistantService, VoicePipeline
 from app.voice.silence import SilencePhraseFilter
 from app.voice.speech.base import SynthesizedAudio
-from app.voice.speech.chain import SpeechChain
+from app.voice.speech.output import SpeechOutput
 from app.voice.speech.phrase_cache import PhraseAudioCache
 from app.voice.transcription.base import TranscriptionUnavailable
 from app.voice.transcription.question import QuestionTranscription
@@ -60,14 +60,14 @@ class FakeAnswerer:
 
 
 class FakeSynthesizer:
-    name = "azure"
+    name = "piper"
 
     def __init__(self):
         self.texts = []
 
     def synthesize(self, text, time_budget_seconds):
         self.texts.append(text)
-        return SynthesizedAudio(tone_wav(0.2, rate=22_050), 22_050, "azure")
+        return SynthesizedAudio(tone_wav(0.2, rate=22_050), 22_050, "piper")
 
 
 class FakeHistory:
@@ -89,7 +89,7 @@ class FakeHistory:
 
 def service(tmp_path, transcriber=None, answerer=None, history=None, retriever=None, synthesizer=None):
     synthesizer = synthesizer or FakeSynthesizer()
-    speech = SpeechChain([synthesizer], {})
+    speech = SpeechOutput(synthesizer)
     pipeline = VoicePipeline(
         validator=WaveValidator(WaveLimits(16_000, 300, 15, 600_000)),
         limiter=UserRequestLimiter(1, 6),
@@ -114,7 +114,7 @@ def test_answers_a_question_with_sources_roast_state_level_and_audio(tmp_path):
     assert answer.status is AnswerStatus.ANSWERED
     assert (answer.question, answer.text) == ("¿Cuándo llega el crack?", "Falta poco, sigue así.")
     assert answer.citations == [MANUAL]
-    assert answer.audio.provider == "azure"
+    assert answer.audio.provider == "piper"
     assert (answer.transcription_provider, answer.answer_provider) == ("faster-whisper", "ollama")
     assert set(answer.step_millis) == {"transcription", "retrieval", "answer", "speech"}
     assert retriever.questions == ["¿Cuándo llega el crack?"]

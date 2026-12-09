@@ -2,11 +2,10 @@ from functools import lru_cache
 from typing import Literal
 from pathlib import Path
 
-from pydantic import AliasChoices, Field, SecretStr, field_validator
+from pydantic import AliasChoices, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 SERVICE_ROOT = Path(__file__).resolve().parents[1]
-SUPPORTED_SPEECH_PROVIDERS = frozenset({"azure", "piper"})
 
 
 class Settings(BaseSettings):
@@ -122,18 +121,6 @@ class Settings(BaseSettings):
     # Diferencia máxima entre una cifra de la respuesta y la de la evidencia (redondeos como 198.4 → 198).
     voice_figure_tolerance: float = Field(default=0.5, ge=0)
 
-    azure_speech_key: SecretStr | None = None
-    azure_speech_region: str = Field(default="canadacentral", pattern=r"^[a-z0-9]+$")
-    azure_tts_url_template: str = "https://{region}.tts.speech.microsoft.com/cognitiveservices/v1"
-    azure_tts_voice: str = "es-CO-SalomeNeural"
-    azure_tts_language: str = "es-CO"
-    azure_tts_output_format: str = "riff-22050hz-16bit-mono-pcm"
-    azure_connect_timeout_millis: int = Field(default=3_000, gt=0)
-    azure_read_timeout_millis: int = Field(default=8_000, gt=0)
-    # La capa F0 trae 500 000 caracteres al mes; al llegar a este límite se usa Piper.
-    azure_tts_monthly_char_limit: int = Field(default=450_000, ge=0)
-
-    voice_speech_providers: str = "piper"
     # Rutas relativas a IA/; voice-runtime/ no se sube a git (ver README).
     piper_executable: Path | None = Path("voice-runtime/piper/piper.exe")
     piper_model: Path | None = Path("voice-runtime/voices/es_MX-claude-high.onnx")
@@ -163,33 +150,11 @@ class Settings(BaseSettings):
     # Menor que AI_SERVICE_EVALUATION_READ_TIMEOUT_MILLIS del backend (40000), igual que el de Groq.
     evaluation_ollama_read_timeout_millis: int = Field(default=30_000, gt=0)
 
-    @field_validator("voice_speech_providers")
-    @classmethod
-    def known_speech_providers(cls, value: str) -> str:
-        return provider_chain(value, SUPPORTED_SPEECH_PROVIDERS)
-
-    @property
-    def speech_provider_chain(self) -> list[str]:
-        return self.voice_speech_providers.split(",")
-
     @property
     def ollama_keep_alive_value(self) -> str | int:
         """Ollama solo acepta un número sin unidad como entero JSON; "-1" como texto lo rechaza."""
         value = self.ollama_keep_alive.strip()
         return int(value) if value.lstrip("-").isdigit() else value
-
-    @property
-    def azure_tts_url(self) -> str:
-        return self.azure_tts_url_template.format(region=self.azure_speech_region)
-
-
-def provider_chain(value: str, supported: frozenset[str]) -> str:
-    """Normaliza una lista de proveedores separada por comas: sin vacíos, desconocidos ni repetidos."""
-    names = [name.strip().lower() for name in value.split(",") if name.strip()]
-    unknown = [name for name in names if name not in supported]
-    if not names or unknown or len(set(names)) != len(names):
-        raise ValueError(f"Invalid provider chain: {value!r}")
-    return ",".join(names)
 
 
 @lru_cache

@@ -59,7 +59,7 @@ def test_rejects_a_speech_request_without_text(body):
 
 def test_writes_the_speech_audio_in_camel_case():
     response = SpeechResponse(audio=AudioResponse(format="wav", sample_rate_hz=22_050, base64="UklGRg=="),
-                              provider="azure")
+                              provider="piper")
 
     assert response.model_dump(by_alias=True) == {
-        "audio": {"format": "wav", "sampleRateHz": 22_050, "base64": "UklGRg=="}, "provider": "azure"}
+        "audio": {"format": "wav", "sampleRateHz": 22_050, "base64": "UklGRg=="}, "provider": "piper"}

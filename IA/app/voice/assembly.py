@@ -19,26 +19,16 @@ from app.voice.limits import UserRequestLimiter
 from app.voice.messages import VoiceMessages
 from app.voice.service import VoiceAssistantService, VoicePipeline
 from app.voice.silence import SilencePhraseFilter
-from app.voice.speech.azure import AzureSpeechOptions, AzureSynthesizer
-from app.voice.speech.base import Synthesizer
-from app.voice.speech.chain import SpeechChain
+from app.voice.speech.output import SpeechOutput
 from app.voice.speech.phrase_cache import PhraseAudioCache
 from app.voice.speech.piper import PiperOptions, PiperSynthesizer
-from app.voice.speech.quota import MonthlyCharacterQuota
 from app.voice.transcription.faster_whisper import FasterWhisperOptions, FasterWhisperTranscriber
 from app.voice.transcription.question import QuestionTranscription
 
 MILLIS_PER_SECOND = 1000
-AZURE_QUOTA_PROVIDER = "azure"
-
 
 def seconds(millis: int) -> float:
     return millis / MILLIS_PER_SECOND
-
-
-def voice_base_urls(settings: Settings) -> list[str]:
-    """Orígenes que el cliente HTTP acotado debe permitir para la voz."""
-    return [settings.azure_tts_url]
 
 
 def service_path(path: Path | None) -> Path | None:
@@ -55,32 +45,17 @@ def build_transcriber(settings: Settings) -> FasterWhisperTranscriber:
         language=settings.faster_whisper_language, prompt=settings.faster_whisper_prompt))
 
 
-def build_synthesizers(settings: Settings, http: BoundedHttpClient) -> dict[str, Synthesizer]:
-    return {
-        "azure": AzureSynthesizer(http, AzureSpeechOptions(
-            url=settings.azure_tts_url, api_key=settings.azure_speech_key, voice=settings.azure_tts_voice,
-            language=settings.azure_tts_language, output_format=settings.azure_tts_output_format,
-            connect_timeout_seconds=seconds(settings.azure_connect_timeout_millis),
-            read_timeout_seconds=seconds(settings.azure_read_timeout_millis),
-            max_audio_bytes=settings.voice_max_output_audio_bytes)),
-        "piper": PiperSynthesizer(PiperOptions(
-            executable=service_path(settings.piper_executable), model=service_path(settings.piper_model),
-            length_scale=settings.piper_length_scale, timeout_seconds=seconds(settings.piper_timeout_millis),
-            max_audio_bytes=settings.voice_max_output_audio_bytes)),
-    }
+def build_synthesizer(settings: Settings) -> PiperSynthesizer:
+    return PiperSynthesizer(PiperOptions(
+        executable=service_path(settings.piper_executable), model=service_path(settings.piper_model),
+        length_scale=settings.piper_length_scale, timeout_seconds=seconds(settings.piper_timeout_millis),
+        max_audio_bytes=settings.voice_max_output_audio_bytes))
 
 
 def voice_signature(settings: Settings) -> str:
     """Identifica la voz configurada: si cambia, el audio guardado de las frases fijas se regenera."""
     piper_model = service_path(settings.piper_model)
-    return ":".join([settings.voice_speech_providers, settings.azure_tts_voice, settings.azure_tts_output_format,
-                     piper_model.name if piper_model else "", f"{settings.piper_length_scale:.2f}"])
-
-
-def build_speech(settings: Settings, http: BoundedHttpClient, database: Database) -> SpeechChain:
-    synthesizers = build_synthesizers(settings, http)
-    quota = MonthlyCharacterQuota(database, AZURE_QUOTA_PROVIDER, settings.azure_tts_monthly_char_limit)
-    return SpeechChain([synthesizers[name] for name in settings.speech_provider_chain], {AZURE_QUOTA_PROVIDER: quota})
+    return ":".join(["piper", piper_model.name if piper_model else "", f"{settings.piper_length_scale:.2f}"])
 
 
 def build_answerer(settings: Settings, http: BoundedHttpClient) -> VoiceAnswerer:
@@ -95,7 +70,7 @@ def build_answerer(settings: Settings, http: BoundedHttpClient) -> VoiceAnswerer
 def build_voice(settings: Settings, http: BoundedHttpClient, database: Database, chunk_search: ChunkSearch,
                 citations: CitationResolver) -> VoiceAssistantService:
     messages = VoiceMessages.from_file(settings.voice_messages_file)
-    speech = build_speech(settings, http, database)
+    speech = SpeechOutput(build_synthesizer(settings))
     pipeline = VoicePipeline(
         validator=WaveValidator(WaveLimits(settings.voice_input_sample_rate_hz, settings.voice_min_audio_millis,
                                            settings.voice_max_audio_seconds, settings.voice_max_audio_bytes)),

@@ -127,7 +127,7 @@ def create_app(services: Services, ensure_schema: bool = True) -> FastAPI:
                 except Exception as error:
                     log.warning("Could not prepare the voice assistant tables: %s", error)
         if services.voice is not None or services.alerts is not None or services.preloader is not None:
-            # En segundo plano para no demorar el arranque si Azure tarda o no hay Internet.
+            # En segundo plano para no demorar el arranque mientras cargan los modelos y la voz.
             threading.Thread(target=warm_up, args=(services,), daemon=True).start()
         yield
 

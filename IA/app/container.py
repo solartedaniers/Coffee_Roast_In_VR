@@ -41,7 +41,6 @@ from app.voice.assembly import build_voice, voice_base_urls
 from app.voice.messages import VoiceMessages
 from app.voice.schema import VoiceSchema
 from app.voice.service import VoiceAssistantService
-from app.voice.transcription.faster_whisper import FasterWhisperTranscriber
 from app.voice.speech.text_speech import TextSpeech
 
 MILLIS_PER_SECOND = 1000
@@ -169,9 +168,7 @@ def build_preloader(settings: Settings, http: BoundedHttpClient, embeddings: Oll
     ollama = OllamaPreload(
         settings.ollama_base_url, settings.ollama_model, settings.ollama_keep_alive_value, settings.ollama_num_ctx,
         HttpTimeout(seconds(settings.ollama_connect_timeout_millis), seconds(settings.ollama_read_timeout_millis)))
-    whisper = next((transcriber for transcriber in voice.pipeline.transcription.transcribers
-                    if isinstance(transcriber, FasterWhisperTranscriber)), None)
-    return LocalModelPreloader(http, ollama, embeddings, whisper)
+    return LocalModelPreloader(http, ollama, embeddings, voice.pipeline.transcription.transcriber)
 
 
 def build_services(settings: Settings) -> Services:

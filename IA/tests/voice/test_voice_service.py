@@ -20,7 +20,7 @@ from app.voice.speech.base import SynthesizedAudio
 from app.voice.speech.chain import SpeechChain
 from app.voice.speech.phrase_cache import PhraseAudioCache
 from app.voice.transcription.base import TranscriptionUnavailable
-from app.voice.transcription.chain import TranscriptionChain
+from app.voice.transcription.question import QuestionTranscription
 from tests.voice.fakes import FakeTranscriber
 from tests.voice.wav_factory import tone_wav
 
@@ -44,7 +44,7 @@ class FakeRetriever:
 
 
 class FakeAnswerer:
-    name = "groq"
+    name = "ollama"
 
     def __init__(self, answer=None, error=None):
         self.answer_value = answer or ModelAnswer(sufficient=True, answer="Falta poco, sigue así.",
@@ -93,8 +93,8 @@ def service(tmp_path, transcriber=None, answerer=None, history=None, retriever=N
     pipeline = VoicePipeline(
         validator=WaveValidator(WaveLimits(16_000, 300, 15, 600_000)),
         limiter=UserRequestLimiter(1, 6),
-        transcription=TranscriptionChain([transcriber or FakeTranscriber("groq", result="¿Cuándo llega el crack?")],
-                                         SILENCE, 500),
+        transcription=QuestionTranscription(
+            transcriber or FakeTranscriber("faster-whisper", result="¿Cuándo llega el crack?"), SILENCE, 500),
         retriever=retriever or FakeRetriever(),
         prompt_builder=VoiceAnswerPromptBuilder(3),
         answerer=answerer or FakeAnswerer(),
@@ -115,7 +115,7 @@ def test_answers_a_question_with_sources_roast_state_level_and_audio(tmp_path):
     assert (answer.question, answer.text) == ("¿Cuándo llega el crack?", "Falta poco, sigue así.")
     assert answer.citations == [MANUAL]
     assert answer.audio.provider == "azure"
-    assert (answer.transcription_provider, answer.answer_provider) == ("groq", "groq")
+    assert (answer.transcription_provider, answer.answer_provider) == ("faster-whisper", "ollama")
     assert set(answer.step_millis) == {"transcription", "retrieval", "answer", "speech"}
     assert retriever.questions == ["¿Cuándo llega el crack?"]
     prompt = answerer.prompts[0]
@@ -140,7 +140,7 @@ def test_abstains_with_the_fixed_phrase_and_reuses_its_audio(tmp_path):
 
 @pytest.mark.parametrize("failing", ["transcription", "answer"])
 def test_answers_the_unavailable_phrase_with_audio_when_a_provider_fails(tmp_path, failing):
-    kwargs = ({"transcriber": FakeTranscriber("groq", error=TranscriptionUnavailable("caído"))}
+    kwargs = ({"transcriber": FakeTranscriber("faster-whisper", error=TranscriptionUnavailable("caído"))}
               if failing == "transcription" else {"answerer": FakeAnswerer(error=AnswerUnavailable("429"))})
     history = FakeHistory()
 
@@ -181,7 +181,7 @@ def test_a_silent_take_is_an_error_for_unity_and_is_not_saved(tmp_path):
     history = FakeHistory()
 
     with pytest.raises(VoiceRequestError) as error:
-        service(tmp_path, transcriber=FakeTranscriber("groq", result="Gracias por ver el video."),
+        service(tmp_path, transcriber=FakeTranscriber("faster-whisper", result="Gracias por ver el video."),
                 history=history).ask(CONTEXT, WAV)
 
     assert error.value.code is VoiceErrorCode.SILENT_AUDIO

@@ -6,7 +6,6 @@ from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 SERVICE_ROOT = Path(__file__).resolve().parents[1]
-SUPPORTED_TRANSCRIPTION_PROVIDERS = frozenset({"groq", "azure", "faster-whisper"})
 SUPPORTED_SPEECH_PROVIDERS = frozenset({"azure", "piper"})
 
 
@@ -97,14 +96,6 @@ class Settings(BaseSettings):
     # Solo en memoria: el mismo tueste pedido otra vez no gasta caracteres, y el disco no crece por tueste.
     voice_speech_cache_max_entries: int = Field(default=20, ge=0)
 
-    voice_transcription_providers: str = "faster-whisper"
-    groq_transcription_model: str = "whisper-large-v3-turbo"
-    groq_transcription_language: str = "es"
-    # Vocabulario para que Whisper escriba bien los términos del tueste (máximo 224 tokens).
-    groq_transcription_prompt: str = (
-        "Preguntas sobre el tueste de café: primer crack, first crack, temperatura de carga, "
-        "tiempo de desarrollo, reacción de Maillard, secado, tambor, gas.")
-    groq_transcription_read_timeout_millis: int = Field(default=8_000, gt=0)
     voice_max_transcript_chars: int = Field(default=500, gt=0)
     # Whisper local (extra opcional "local-voice"). La carpeta del modelo se descarga una vez a mano.
     faster_whisper_model_dir: Path | None = Path("voice-runtime/faster-whisper-small")
@@ -113,6 +104,10 @@ class Settings(BaseSettings):
     faster_whisper_cpu_threads: int = Field(default=0, ge=0)
     faster_whisper_beam_size: int = Field(default=1, gt=0)
     faster_whisper_language: str = "es"
+    # Vocabulario para que Whisper escriba bien los términos del tueste (máximo 224 tokens).
+    faster_whisper_prompt: str = (
+        "Preguntas sobre el tueste de café: primer crack, first crack, temperatura de carga, "
+        "tiempo de desarrollo, reacción de Maillard, secado, tambor, gas.")
 
     # Groq redacta la respuesta hablada; sin respaldo local para no esperar a phi4-mini.
     ollama_voice_temperature: float = Field(default=0.2, ge=0)
@@ -129,9 +124,6 @@ class Settings(BaseSettings):
 
     azure_speech_key: SecretStr | None = None
     azure_speech_region: str = Field(default="canadacentral", pattern=r"^[a-z0-9]+$")
-    azure_stt_url_template: str = (
-        "https://{region}.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1")
-    azure_stt_language: str = "es-CO"
     azure_tts_url_template: str = "https://{region}.tts.speech.microsoft.com/cognitiveservices/v1"
     azure_tts_voice: str = "es-CO-SalomeNeural"
     azure_tts_language: str = "es-CO"
@@ -171,19 +163,10 @@ class Settings(BaseSettings):
     # Menor que AI_SERVICE_EVALUATION_READ_TIMEOUT_MILLIS del backend (40000), igual que el de Groq.
     evaluation_ollama_read_timeout_millis: int = Field(default=30_000, gt=0)
 
-    @field_validator("voice_transcription_providers")
-    @classmethod
-    def known_transcription_providers(cls, value: str) -> str:
-        return provider_chain(value, SUPPORTED_TRANSCRIPTION_PROVIDERS)
-
     @field_validator("voice_speech_providers")
     @classmethod
     def known_speech_providers(cls, value: str) -> str:
         return provider_chain(value, SUPPORTED_SPEECH_PROVIDERS)
-
-    @property
-    def transcription_provider_chain(self) -> list[str]:
-        return self.voice_transcription_providers.split(",")
 
     @property
     def speech_provider_chain(self) -> list[str]:
@@ -194,10 +177,6 @@ class Settings(BaseSettings):
         """Ollama solo acepta un número sin unidad como entero JSON; "-1" como texto lo rechaza."""
         value = self.ollama_keep_alive.strip()
         return int(value) if value.lstrip("-").isdigit() else value
-
-    @property
-    def azure_stt_url(self) -> str:
-        return self.azure_stt_url_template.format(region=self.azure_speech_region)
 
     @property
     def azure_tts_url(self) -> str:

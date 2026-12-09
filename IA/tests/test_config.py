@@ -88,7 +88,6 @@ def test_keeps_the_voice_assistant_defaults(settings):
     assert settings.voice_max_audio_bytes == 600_000
     assert settings.voice_max_concurrent_per_user == 1
     assert settings.voice_max_questions_per_minute == 6
-    assert settings.transcription_provider_chain == ["faster-whisper"]
     assert settings.speech_provider_chain == ["piper"]
     assert settings.voice_rag_top_k == 2
     assert settings.voice_guide_max_chars == 250
@@ -103,7 +102,6 @@ def test_builds_the_azure_urls_from_the_region(settings, monkeypatch):
     configured = Settings(_env_file=None)
 
     assert configured.azure_tts_url == "https://eastus.tts.speech.microsoft.com/cognitiveservices/v1"
-    assert configured.azure_stt_url.startswith("https://eastus.stt.speech.microsoft.com/")
 
 
 def test_ends_the_voice_question_before_the_backend_stops_waiting(settings):
@@ -112,7 +110,7 @@ def test_ends_the_voice_question_before_the_backend_stops_waiting(settings):
 
 
 @pytest.mark.parametrize(("variable", "chain"), [
-    ("VOICE_TRANSCRIPTION_PROVIDERS", "whisper"), ("VOICE_SPEECH_PROVIDERS", "azure,azure"),
+    ("VOICE_SPEECH_PROVIDERS", "azure,azure"),
     ("VOICE_SPEECH_PROVIDERS", ""), ("AZURE_SPEECH_REGION", "canada central"),
 ])
 def test_rejects_an_invalid_voice_configuration(settings, monkeypatch, variable, chain):

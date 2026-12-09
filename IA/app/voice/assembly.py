@@ -25,11 +25,8 @@ from app.voice.speech.chain import SpeechChain
 from app.voice.speech.phrase_cache import PhraseAudioCache
 from app.voice.speech.piper import PiperOptions, PiperSynthesizer
 from app.voice.speech.quota import MonthlyCharacterQuota
-from app.voice.transcription.azure import AzureTranscriber, AzureTranscriptionOptions
-from app.voice.transcription.base import Transcriber
-from app.voice.transcription.chain import TranscriptionChain
 from app.voice.transcription.faster_whisper import FasterWhisperOptions, FasterWhisperTranscriber
-from app.voice.transcription.groq import GroqTranscriber, GroqTranscriptionOptions
+from app.voice.transcription.question import QuestionTranscription
 
 MILLIS_PER_SECOND = 1000
 AZURE_QUOTA_PROVIDER = "azure"
@@ -41,7 +38,7 @@ def seconds(millis: int) -> float:
 
 def voice_base_urls(settings: Settings) -> list[str]:
     """Orígenes que el cliente HTTP acotado debe permitir para la voz."""
-    return [settings.azure_stt_url, settings.azure_tts_url]
+    return [settings.azure_tts_url]
 
 
 def service_path(path: Path | None) -> Path | None:
@@ -51,25 +48,11 @@ def service_path(path: Path | None) -> Path | None:
     return path if path.is_absolute() else SERVICE_ROOT / path
 
 
-def build_transcribers(settings: Settings, http: BoundedHttpClient) -> dict[str, Transcriber]:
-    return {
-        "faster-whisper": FasterWhisperTranscriber(FasterWhisperOptions(
-            model_dir=service_path(settings.faster_whisper_model_dir), compute_type=settings.faster_whisper_compute_type,
-            cpu_threads=settings.faster_whisper_cpu_threads, beam_size=settings.faster_whisper_beam_size,
-            # El mismo vocabulario del tueste que se le da a Whisper en Groq.
-            language=settings.faster_whisper_language, prompt=settings.groq_transcription_prompt)),
-        "groq": GroqTranscriber(http, GroqTranscriptionOptions(
-            base_url=settings.groq_base_url, api_key=settings.groq_api_key, model=settings.groq_transcription_model,
-            language=settings.groq_transcription_language, prompt=settings.groq_transcription_prompt,
-            connect_timeout_seconds=seconds(settings.groq_connect_timeout_millis),
-            read_timeout_seconds=seconds(settings.groq_transcription_read_timeout_millis))),
-        "azure": AzureTranscriber(http, AzureTranscriptionOptions(
-            url=settings.azure_stt_url, api_key=settings.azure_speech_key, language=settings.azure_stt_language,
-            sample_rate_hz=settings.voice_input_sample_rate_hz,
-            connect_timeout_seconds=seconds(settings.azure_connect_timeout_millis),
-            read_timeout_seconds=seconds(settings.azure_read_timeout_millis),
-            max_response_bytes=settings.http_max_response_bytes)),
-    }
+def build_transcriber(settings: Settings) -> FasterWhisperTranscriber:
+    return FasterWhisperTranscriber(FasterWhisperOptions(
+        model_dir=service_path(settings.faster_whisper_model_dir), compute_type=settings.faster_whisper_compute_type,
+        cpu_threads=settings.faster_whisper_cpu_threads, beam_size=settings.faster_whisper_beam_size,
+        language=settings.faster_whisper_language, prompt=settings.faster_whisper_prompt))
 
 
 def build_synthesizers(settings: Settings, http: BoundedHttpClient) -> dict[str, Synthesizer]:
@@ -112,15 +95,14 @@ def build_answerer(settings: Settings, http: BoundedHttpClient) -> VoiceAnswerer
 def build_voice(settings: Settings, http: BoundedHttpClient, database: Database, chunk_search: ChunkSearch,
                 citations: CitationResolver) -> VoiceAssistantService:
     messages = VoiceMessages.from_file(settings.voice_messages_file)
-    transcribers = build_transcribers(settings, http)
     speech = build_speech(settings, http, database)
     pipeline = VoicePipeline(
         validator=WaveValidator(WaveLimits(settings.voice_input_sample_rate_hz, settings.voice_min_audio_millis,
                                            settings.voice_max_audio_seconds, settings.voice_max_audio_bytes)),
         limiter=UserRequestLimiter(settings.voice_max_concurrent_per_user, settings.voice_max_questions_per_minute),
-        transcription=TranscriptionChain([transcribers[name] for name in settings.transcription_provider_chain],
-                                         SilencePhraseFilter.from_file(settings.voice_silence_phrases_file),
-                                         settings.voice_max_transcript_chars),
+        transcription=QuestionTranscription(build_transcriber(settings),
+                                            SilencePhraseFilter.from_file(settings.voice_silence_phrases_file),
+                                            settings.voice_max_transcript_chars),
         retriever=QuestionPassageRetriever(chunk_search, citations, settings.voice_rag_top_k),
         prompt_builder=VoiceAnswerPromptBuilder(settings.voice_answer_max_sentences,
                                                 load_roast_guide(settings.voice_roast_guide_file,

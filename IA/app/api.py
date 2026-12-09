@@ -13,7 +13,7 @@ from app.container import Services
 from app.domain import KnowledgeLevel
 from app.voice.deadline import Deadline
 from app.evaluation.contracts import EvaluationRequest, EvaluationResponse
-from app.evaluation.grader import GradingUnavailable
+from app.evaluation.rubric_grader import GradingUnavailable
 from app.contracts import FeedbackResponse, RagIngestionSummaryResponse, RoastFeedbackRequest
 from app.voice.contracts import (
     SpeechRequest,

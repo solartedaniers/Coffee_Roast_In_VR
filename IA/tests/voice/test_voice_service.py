@@ -5,7 +5,7 @@ import pytest
 from app.config import SERVICE_ROOT
 from app.domain import KnowledgeLevel
 from app.rag.citations import Citation, RetrievedPassage
-from app.voice.answer.groq import AnswerUnavailable, ModelAnswer
+from app.voice.answer.base import AnswerUnavailable, ModelAnswer
 from app.voice.answer.figures import SupportedFigures
 from app.voice.answer.grounding import AnswerGrounding, SpokenTextLimiter
 from app.voice.answer.prompt import ConversationTurn, VoiceAnswerPromptBuilder

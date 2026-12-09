@@ -5,13 +5,10 @@ from pydantic import SecretStr
 
 from app.evaluation.prompt import CriterionGrade, RubricPrompt
 from app.evaluation.rubric import CriterionId
+from app.evaluation.rubric_grader import GradingUnavailable
 from app.net.bounded_http import BoundedHttpClient, HttpTimeout, RemoteServiceError
 
 CHAT_ENDPOINT = "/chat/completions"
-
-
-class GradingUnavailable(Exception):
-    """Groq no devolvió una calificación utilizable (caído, sin cuota, sin llave o fuera del esquema)."""
 
 
 @dataclass(frozen=True)

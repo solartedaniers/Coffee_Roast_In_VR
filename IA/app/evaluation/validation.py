@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
 from app.evaluation.contracts import EvaluationRequest, EvaluationResponse, EvaluationStatus
-from app.evaluation.grader import GradingUnavailable
+from app.evaluation.rubric_grader import GradingUnavailable
 from app.evaluation.justification_guard import JustificationGuard
 from app.evaluation.rubric import CriterionId
 from app.evaluation.service import RoastEvaluationService

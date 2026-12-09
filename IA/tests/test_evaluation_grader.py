@@ -4,7 +4,8 @@ import httpx
 import pytest
 from pydantic import SecretStr
 
-from app.evaluation.grader import CriterionGrade, GradingUnavailable, GroqGraderOptions, GroqRubricGrader
+from app.evaluation.grader import CriterionGrade, GroqGraderOptions, GroqRubricGrader
+from app.evaluation.rubric_grader import GradingUnavailable
 from app.evaluation.prompt import RubricPrompt, RubricPromptBuilder
 from app.evaluation.rubric import CriterionId
 from app.net.bounded_http import BoundedHttpClient

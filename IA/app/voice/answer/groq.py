@@ -1,37 +1,13 @@
 import json
 from dataclasses import dataclass
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError
+from pydantic import SecretStr, ValidationError
 
 from app.net.bounded_http import BoundedHttpClient, HttpTimeout, RemoteServiceError
+from app.voice.answer.base import ANSWER_SCHEMA, AnswerUnavailable, ModelAnswer
 from app.voice.answer.prompt import AnswerPrompt
 
 CHAT_ENDPOINT = "/chat/completions"
-
-# Groq garantiza este esquema con strict (decodificación restringida) en los modelos gpt-oss.
-ANSWER_SCHEMA = {
-    "type": "object",
-    "properties": {
-        "sufficient": {"type": "boolean"},
-        "answer": {"type": "string"},
-        "sourceIds": {"type": "array", "items": {"type": "string"}},
-    },
-    "required": ["sufficient", "answer", "sourceIds"],
-    "additionalProperties": False,
-}
-
-
-class AnswerUnavailable(Exception):
-    """El modelo no respondió algo utilizable (caído, sin cuota, sin llave o fuera del esquema)."""
-
-
-class ModelAnswer(BaseModel):
-    model_config = ConfigDict(frozen=True, populate_by_name=True)
-
-    sufficient: bool
-    answer: str
-    source_ids: list[str] = Field(alias="sourceIds")
-
 
 @dataclass(frozen=True)
 class GroqAnswerOptions:

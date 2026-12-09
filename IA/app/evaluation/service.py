@@ -1,7 +1,7 @@
 from app.evaluation.contracts import (CriterionScore, EvaluationRequest, EvaluationResponse, EvaluationStatus,
                                       OperationMode)
 from app.evaluation.facts import DecisionFactsExtractor
-from app.evaluation.grader import GroqRubricGrader
+from app.evaluation.rubric_grader import RubricGrader
 from app.evaluation.player_justifications import PlayerJustifications
 from app.evaluation.prompt import RubricPromptBuilder
 from app.evaluation.rubric import CriterionId, Rubric
@@ -20,7 +20,7 @@ def clip(text: str, max_chars: int) -> str:
 
 
 class RoastEvaluationService:
-    def __init__(self, rubric: Rubric, grader: GroqRubricGrader):
+    def __init__(self, rubric: Rubric, grader: RubricGrader):
         self.rubric = rubric
         self.extractor = DecisionFactsExtractor(rubric)
         self.prompts = RubricPromptBuilder(rubric)
@@ -28,7 +28,7 @@ class RoastEvaluationService:
         self.justifications = PlayerJustifications(rubric, grader, self.prompts)
 
     def evaluate(self, request: EvaluationRequest) -> EvaluationResponse:
-        """Lanza GradingUnavailable si Groq falla; el backend reintenta más tarde."""
+        """Lanza GradingUnavailable si el calificador falla; el backend reintenta más tarde."""
         all_ids = [criterion.id for criterion in self.rubric.criteria]
         # En AUTO el gas lo mueve el simulador: las decisiones no son del jugador.
         facts = {} if request.trace.operation_mode is OperationMode.AUTO else self.extractor.extract(request.trace)

@@ -1,7 +1,8 @@
 import pytest
 
 from app.evaluation.contracts import EvaluationRequest, EvaluationStatus, OperationMode
-from app.evaluation.grader import CriterionGrade, GradingUnavailable
+from app.evaluation.prompt import CriterionGrade
+from app.evaluation.rubric_grader import GradingUnavailable
 from app.evaluation.rubric import CriterionId
 from app.evaluation.service import RoastEvaluationService, clip, rubric_score
 from tests.test_evaluation_facts import trace

@@ -103,9 +103,9 @@ def test_reads_the_alert_catalog_from_the_config_folder(settings):
     assert catalog["rules"]
 
 
-def test_grades_the_rubric_with_gpt_oss_120b_deterministically(settings):
-    assert settings.evaluation_groq_model == "openai/gpt-oss-120b"
-    assert settings.evaluation_groq_temperature == 0
+def test_grades_the_rubric_deterministically_and_is_off_by_default(settings):
+    assert settings.evaluation_provider == "none"
+    assert settings.evaluation_ollama_temperature == 0
     assert settings.evaluation_rubric_file.name == "roast_rubric.json"
 
 

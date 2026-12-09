@@ -32,7 +32,7 @@ def test_answers_the_evaluation_in_camel_case():
                                    "justification": "Justificación sobre manejo del gas en el secado."}
 
 
-def test_answers_503_when_groq_fails_so_the_backend_retries():
+def test_answers_503_when_the_model_fails_so_the_backend_retries():
     client = client_with(FakeGrader(error=GradingUnavailable("quota")))
 
     response = client.post("/api/v1/evaluation", json=body())

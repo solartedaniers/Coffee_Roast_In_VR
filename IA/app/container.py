@@ -4,8 +4,7 @@ from dataclasses import dataclass
 from app.alerts.catalog import AlertCatalog
 from app.alerts.package import AlertPackageBuilder
 from app.config import Settings
-from app.evaluation.grader import GroqGraderOptions, GroqRubricGrader
-from app.evaluation.ollama_grader import OllamaGraderOptions, OllamaRubricGrader
+from app.evaluation.grader import OllamaGraderOptions, OllamaRubricGrader
 from app.evaluation.rubric import Rubric
 from app.evaluation.rubric_grader import RubricGrader
 from app.evaluation.service import RoastEvaluationService
@@ -146,21 +145,12 @@ def build_evaluation(settings: Settings, http: BoundedHttpClient) -> RoastEvalua
 
 
 def build_grader(settings: Settings, http: BoundedHttpClient) -> RubricGrader:
-    if settings.evaluation_provider == "ollama":
-        return OllamaRubricGrader(http, OllamaGraderOptions(
-            base_url=settings.ollama_base_url, model=settings.ollama_model,
-            keep_alive=settings.ollama_keep_alive_value, temperature=settings.evaluation_ollama_temperature,
-            seed=settings.evaluation_ollama_seed, num_predict=settings.evaluation_ollama_num_predict,
-            num_ctx=settings.ollama_num_ctx, connect_timeout_seconds=seconds(settings.ollama_connect_timeout_millis),
-            read_timeout_seconds=seconds(settings.evaluation_ollama_read_timeout_millis)))
-    return GroqRubricGrader(
-        http, GroqGraderOptions(
-            base_url=settings.groq_base_url, api_key=settings.groq_api_key, model=settings.evaluation_groq_model,
-            temperature=settings.evaluation_groq_temperature, seed=settings.evaluation_groq_seed,
-            max_completion_tokens=settings.evaluation_groq_max_completion_tokens,
-            reasoning_effort=settings.evaluation_groq_reasoning_effort,
-            connect_timeout_seconds=seconds(settings.groq_connect_timeout_millis),
-            read_timeout_seconds=seconds(settings.evaluation_groq_read_timeout_millis)))
+    return OllamaRubricGrader(http, OllamaGraderOptions(
+        base_url=settings.ollama_base_url, model=settings.ollama_model,
+        keep_alive=settings.ollama_keep_alive_value, temperature=settings.evaluation_ollama_temperature,
+        seed=settings.evaluation_ollama_seed, num_predict=settings.evaluation_ollama_num_predict,
+        num_ctx=settings.ollama_num_ctx, connect_timeout_seconds=seconds(settings.ollama_connect_timeout_millis),
+        read_timeout_seconds=seconds(settings.evaluation_ollama_read_timeout_millis)))
 
 
 def build_preloader(settings: Settings, http: BoundedHttpClient, embeddings: OllamaEmbeddings,

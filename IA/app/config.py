@@ -2,7 +2,7 @@ from functools import lru_cache
 from typing import Literal
 from pathlib import Path
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 SERVICE_ROOT = Path(__file__).resolve().parents[1]
@@ -29,10 +29,14 @@ class Settings(BaseSettings):
     db_connect_timeout_seconds: int = Field(default=5, gt=0)
 
     ollama_base_url: str = "http://localhost:11434"
-    ollama_feedback_model: str = "phi4-mini"
+    # Un solo modelo para retroalimentación, voz y rúbrica: dos modelos a la vez no caben en un equipo de 8 GB.
+    ollama_model: str = Field(default="phi4-mini", validation_alias=AliasChoices("OLLAMA_MODEL", "OLLAMA_FEEDBACK_MODEL"))
+    # El mismo contexto en todas las llamadas: si cambia entre peticiones Ollama recarga el modelo.
+    ollama_num_ctx: int = Field(default=2_048, gt=0)
     ollama_connect_timeout_millis: int = Field(default=5_000, gt=0)
     ollama_read_timeout_millis: int = Field(default=120_000, gt=0)
-    ollama_keep_alive: str = "10m"
+    # -1 lo deja cargado mientras Ollama corra; también aplica al modelo de embeddings.
+    ollama_keep_alive: str = "-1"
     ollama_temperature: float = Field(default=0.4, ge=0)
     ollama_num_predict: int = Field(default=240, gt=0)
 
@@ -188,6 +192,12 @@ class Settings(BaseSettings):
     @property
     def speech_provider_chain(self) -> list[str]:
         return self.voice_speech_providers.split(",")
+
+    @property
+    def ollama_keep_alive_value(self) -> str | int:
+        """Ollama solo acepta un número sin unidad como entero JSON; "-1" como texto lo rechaza."""
+        value = self.ollama_keep_alive.strip()
+        return int(value) if value.lstrip("-").isdigit() else value
 
     @property
     def azure_stt_url(self) -> str:

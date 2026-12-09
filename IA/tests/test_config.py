@@ -12,12 +12,24 @@ def test_listens_only_on_loopback_by_default(settings):
 
 
 def test_keeps_the_ollama_generation_defaults(settings):
-    assert settings.ollama_feedback_model == "phi4-mini"
+    assert settings.ollama_model == "phi4-mini"
+    assert settings.ollama_num_ctx == 2048
     assert settings.ollama_connect_timeout_millis == 5000
     assert settings.ollama_read_timeout_millis == 120000
-    assert settings.ollama_keep_alive == "10m"
+    assert settings.ollama_keep_alive_value == -1
     assert settings.ollama_temperature == 0.4
     assert settings.ollama_num_predict == 240
+
+
+def test_still_reads_the_old_feedback_model_variable(monkeypatch):
+    monkeypatch.setenv("OLLAMA_FEEDBACK_MODEL", "llama3.2")
+
+    assert Settings(_env_file=None).ollama_model == "llama3.2"
+
+
+@pytest.mark.parametrize(("value", "expected"), [("-1", -1), ("0", 0), ("30m", "30m")])
+def test_sends_keep_alive_numbers_as_integers(value, expected):
+    assert Settings(_env_file=None, ollama_keep_alive=value).ollama_keep_alive_value == expected
 
 
 def test_answers_the_alert_package_before_the_backend_stops_waiting(settings):

@@ -78,16 +78,16 @@ def build_providers(settings: Settings, http: BoundedHttpClient) -> dict[str, Fe
             connect_timeout_seconds=seconds(settings.groq_connect_timeout_millis),
             read_timeout_seconds=seconds(settings.groq_read_timeout_millis))),
         "ollama": OllamaFeedbackProvider(http, OllamaOptions(
-            base_url=settings.ollama_base_url, model=settings.ollama_feedback_model,
-            keep_alive=settings.ollama_keep_alive, temperature=settings.ollama_temperature,
-            num_predict=settings.ollama_num_predict,
+            base_url=settings.ollama_base_url, model=settings.ollama_model,
+            keep_alive=settings.ollama_keep_alive_value, temperature=settings.ollama_temperature,
+            num_predict=settings.ollama_num_predict, num_ctx=settings.ollama_num_ctx,
             connect_timeout_seconds=seconds(settings.ollama_connect_timeout_millis),
             read_timeout_seconds=seconds(settings.ollama_read_timeout_millis))),
     }
 
 
 def provider_configuration(settings: Settings) -> str:
-    models = {"groq": settings.groq_model, "ollama": settings.ollama_feedback_model}
+    models = {"groq": settings.groq_model, "ollama": settings.ollama_model}
     return ",".join(f"{name}:{models[name]}" for name in settings.feedback_provider_chain)
 
 
@@ -105,7 +105,8 @@ def build_embeddings(settings: Settings, http: BoundedHttpClient) -> OllamaEmbed
     return OllamaEmbeddings(http, settings.ollama_base_url, settings.rag_embedding_model,
                             settings.rag_embedding_dimensions,
                             HttpTimeout(seconds(settings.ollama_connect_timeout_millis),
-                                        seconds(settings.ollama_read_timeout_millis)))
+                                        seconds(settings.ollama_read_timeout_millis)),
+                            settings.ollama_keep_alive_value)
 
 
 def build_citations(settings: Settings) -> CitationResolver:

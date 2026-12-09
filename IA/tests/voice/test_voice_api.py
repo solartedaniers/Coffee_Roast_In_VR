@@ -21,8 +21,8 @@ CONTEXT = {"userId": 7, "knowledgeLevel": "INTERMEDIATE", "roastAttemptId": "8a7
            "roastState": {"elapsedSeconds": 300, "beanTemperature": 190.5, "firstCrackReached": False}}
 REPLY_WAV = tone_wav(0.2, rate=22_050)
 ANSWER = VoiceAnswer(AnswerStatus.ANSWERED, "¿Cuándo saco el café?", "Cuando llegue al color objetivo.",
-                     [Citation("manual.pdf", 4, "Manual")], SynthesizedAudio(REPLY_WAV, 22_050, "azure"),
-                     "groq", "groq", {"transcription": 400, "retrieval": 300, "answer": 900, "speech": 700}, 2350)
+                     [Citation("manual.pdf", 4, "Manual")], SynthesizedAudio(REPLY_WAV, 22_050, "piper"),
+                     "faster-whisper", "ollama", {"transcription": 400, "retrieval": 300, "answer": 900, "speech": 700}, 2350)
 
 
 class FakeVoice:
@@ -66,7 +66,7 @@ def test_answers_with_text_citations_and_base64_audio():
     assert body["citations"] == [{"fileName": "manual.pdf", "pageNumber": 4, "title": "Manual"}]
     assert body["audio"]["format"] == "wav" and body["audio"]["sampleRateHz"] == 22_050
     assert base64.b64decode(body["audio"]["base64"]) == REPLY_WAV
-    assert body["providers"] == {"transcription": "groq", "answer": "groq", "speech": "azure"}
+    assert body["providers"] == {"transcription": "faster-whisper", "answer": "ollama", "speech": "piper"}
     assert body["latency"] == {"transcriptionMillis": 400, "retrievalMillis": 300, "answerMillis": 900,
                                "speechMillis": 700, "totalMillis": 2350}
     context, wav = voice.calls[0]

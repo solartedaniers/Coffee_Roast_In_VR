@@ -36,7 +36,6 @@ class OllamaVoiceAnswerer:
             "messages": [{"role": "system", "content": prompt.system}, {"role": "user", "content": prompt.user}],
             "stream": False,
             "keep_alive": self.options.keep_alive,
-            # Salida estructurada: Ollama restringe la generación al mismo esquema que usa Groq.
             "format": ANSWER_SCHEMA,
             "options": {"temperature": self.options.temperature, "num_predict": self.options.num_predict,
                         "num_ctx": self.options.num_ctx},

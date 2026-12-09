@@ -7,7 +7,6 @@ from app.rag.chunk_search import ChunkSearch
 from app.rag.citations import CitationResolver
 from app.rag.database import Database
 from app.voice.answer.base import VoiceAnswerer
-from app.voice.answer.groq import GroqAnswerOptions, GroqVoiceAnswerer
 from app.voice.answer.figures import SupportedFigures
 from app.voice.answer.grounding import AnswerGrounding, SpokenTextLimiter
 from app.voice.answer.guide import load_roast_guide
@@ -102,20 +101,12 @@ def build_speech(settings: Settings, http: BoundedHttpClient, database: Database
 
 
 def build_answerer(settings: Settings, http: BoundedHttpClient) -> VoiceAnswerer:
-    if settings.voice_answer_provider == "ollama":
-        return OllamaVoiceAnswerer(http, OllamaAnswerOptions(
-            base_url=settings.ollama_base_url, model=settings.ollama_model,
-            keep_alive=settings.ollama_keep_alive_value, temperature=settings.ollama_voice_temperature,
-            num_predict=settings.ollama_voice_num_predict, num_ctx=settings.ollama_num_ctx,
-            connect_timeout_seconds=seconds(settings.ollama_connect_timeout_millis),
-            read_timeout_seconds=seconds(settings.ollama_read_timeout_millis)))
-    return GroqVoiceAnswerer(http, GroqAnswerOptions(
-        base_url=settings.groq_base_url, api_key=settings.groq_api_key, model=settings.voice_groq_model,
-        temperature=settings.voice_groq_temperature,
-        max_completion_tokens=settings.voice_groq_max_completion_tokens,
-        reasoning_effort=settings.voice_groq_reasoning_effort,
-        connect_timeout_seconds=seconds(settings.groq_connect_timeout_millis),
-        read_timeout_seconds=seconds(settings.voice_groq_read_timeout_millis)))
+    return OllamaVoiceAnswerer(http, OllamaAnswerOptions(
+        base_url=settings.ollama_base_url, model=settings.ollama_model,
+        keep_alive=settings.ollama_keep_alive_value, temperature=settings.ollama_voice_temperature,
+        num_predict=settings.ollama_voice_num_predict, num_ctx=settings.ollama_num_ctx,
+        connect_timeout_seconds=seconds(settings.ollama_connect_timeout_millis),
+        read_timeout_seconds=seconds(settings.ollama_read_timeout_millis)))
 
 
 def build_voice(settings: Settings, http: BoundedHttpClient, database: Database, chunk_search: ChunkSearch,

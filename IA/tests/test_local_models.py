@@ -52,8 +52,7 @@ def test_a_failed_preload_never_stops_the_service():
 
 def test_preloads_only_the_local_models_that_are_configured():
     remote = build_services(Settings(_env_file=None, voice_transcription_providers="groq")).preloader
-    local = build_services(Settings(_env_file=None, voice_answer_provider="ollama",
-                                    voice_transcription_providers="faster-whisper")).preloader
+    local = build_services(Settings(_env_file=None, voice_transcription_providers="faster-whisper")).preloader
 
     assert remote.whisper is None
     assert local.ollama.model == "phi4-mini" and local.whisper is not None

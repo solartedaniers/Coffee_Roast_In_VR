@@ -6,7 +6,6 @@ import pytest
 from app.config import Settings
 from app.net.bounded_http import BoundedHttpClient
 from app.voice.answer.base import ANSWER_SCHEMA, AnswerUnavailable, ModelAnswer
-from app.voice.answer.groq import GroqVoiceAnswerer
 from app.voice.answer.ollama import OllamaAnswerOptions, OllamaVoiceAnswerer
 from app.voice.answer.prompt import AnswerPrompt
 from app.voice.assembly import build_answerer
@@ -55,9 +54,9 @@ def test_reports_an_unusable_answer(response):
         answerer_with(lambda request: response).answer(PROMPT, 5)
 
 
-@pytest.mark.parametrize(("provider", "expected"), [("ollama", OllamaVoiceAnswerer), ("groq", GroqVoiceAnswerer)])
-def test_picks_the_answer_provider_from_the_configuration(provider, expected):
-    settings = Settings(_env_file=None, voice_answer_provider=provider)
-    http = BoundedHttpClient([BASE_URL], 100_000)
+def test_builds_the_ollama_answerer_from_the_configuration():
+    settings = Settings(_env_file=None, ollama_model="llama3.2")
 
-    assert isinstance(build_answerer(settings, http), expected)
+    answerer = build_answerer(settings, BoundedHttpClient([BASE_URL], 100_000))
+
+    assert answerer.name == "ollama" and answerer.options.model == "llama3.2"

@@ -4,7 +4,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.voice.answer.prompt import AnswerPrompt
 
-# Mismo esquema para cualquier proveedor: Groq lo usa con strict y Ollama como format.
+# Ollama restringe la generación a este esquema (format); la respuesta se valida igual con ModelAnswer.
 ANSWER_SCHEMA = {
     "type": "object",
     "properties": {

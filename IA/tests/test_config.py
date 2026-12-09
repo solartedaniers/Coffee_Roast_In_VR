@@ -90,10 +90,8 @@ def test_keeps_the_voice_assistant_defaults(settings):
     assert settings.voice_max_questions_per_minute == 6
     assert settings.transcription_provider_chain == ["faster-whisper"]
     assert settings.speech_provider_chain == ["piper"]
-    assert settings.voice_answer_provider == "ollama"
     assert settings.voice_rag_top_k == 2
     assert settings.voice_guide_max_chars == 250
-    assert settings.voice_groq_model == "openai/gpt-oss-20b"
     assert settings.azure_tts_voice == "es-CO-SalomeNeural"
     assert settings.azure_tts_monthly_char_limit == 450_000
     assert settings.azure_speech_key is None

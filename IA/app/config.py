@@ -115,12 +115,6 @@ class Settings(BaseSettings):
     faster_whisper_language: str = "es"
 
     # Groq redacta la respuesta hablada; sin respaldo local para no esperar a phi4-mini.
-    voice_groq_model: str = "openai/gpt-oss-20b"
-    voice_groq_temperature: float = Field(default=0.2, ge=0)
-    voice_groq_max_completion_tokens: int = Field(default=700, gt=0)
-    voice_groq_reasoning_effort: str = "low"
-    voice_groq_read_timeout_millis: int = Field(default=10_000, gt=0)
-    voice_answer_provider: Literal["groq", "ollama"] = "ollama"
     ollama_voice_temperature: float = Field(default=0.2, ge=0)
     # Tope de la respuesta JSON de Ollama; si se corta, el JSON queda inválido y se responde la frase fija.
     ollama_voice_num_predict: int = Field(default=300, gt=0)

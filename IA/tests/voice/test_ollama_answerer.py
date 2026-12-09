@@ -25,7 +25,7 @@ def chat(content):
     return httpx.Response(200, json={"message": {"role": "assistant", "content": content}})
 
 
-def test_asks_ollama_for_the_same_schema_as_groq():
+def test_asks_ollama_for_the_answer_schema():
     seen = {}
 
     def handler(request):

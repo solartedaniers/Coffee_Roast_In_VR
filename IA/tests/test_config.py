@@ -4,6 +4,8 @@ import pytest
 from pydantic import ValidationError
 
 from app.config import SERVICE_ROOT, Settings
+from app.container import build_http
+from app.net.bounded_http import origin_of
 
 
 def test_listens_only_on_loopback_by_default(settings):
@@ -59,7 +61,7 @@ def test_keeps_the_same_pgvector_table(settings):
 
 def test_by_default_no_session_data_leaves_the_machine(settings):
     assert settings.evaluation_provider == "none"
-    assert settings.groq_api_key is None
+    assert build_http(settings).allowed_origins == {origin_of(settings.ollama_base_url)}
 
 
 def test_ends_the_chain_before_the_backend_stops_waiting(settings):
@@ -74,13 +76,13 @@ def test_caches_feedback_for_a_day_with_500_entries(settings):
 
 def test_reads_values_from_the_environment(settings, monkeypatch):
     monkeypatch.setenv("OLLAMA_MODEL", "llama3.2")
-    monkeypatch.setenv("GROQ_API_KEY", "test-key")
+    monkeypatch.setenv("DB_PASSWORD", "test-secret")
 
     configured = Settings(_env_file=None)
 
     assert configured.ollama_model == "llama3.2"
-    assert configured.groq_api_key.get_secret_value() == "test-key"
-    assert "test-key" not in repr(configured)
+    assert configured.db_password.get_secret_value() == "test-secret"
+    assert "test-secret" not in repr(configured)
 
 
 def test_keeps_the_voice_assistant_defaults(settings):

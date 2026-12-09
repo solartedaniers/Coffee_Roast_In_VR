@@ -85,8 +85,7 @@ def provider_configuration(settings: Settings) -> str:
 
 
 def build_http(settings: Settings) -> BoundedHttpClient:
-    return BoundedHttpClient([settings.groq_base_url, settings.ollama_base_url],
-                             settings.http_max_response_bytes)
+    return BoundedHttpClient([settings.ollama_base_url], settings.http_max_response_bytes)
 
 
 def build_database(settings: Settings, read_only: bool = False) -> Database:

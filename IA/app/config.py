@@ -37,10 +37,6 @@ class Settings(BaseSettings):
     ollama_temperature: float = Field(default=0.4, ge=0)
     ollama_num_predict: int = Field(default=240, gt=0)
 
-    groq_api_key: SecretStr | None = None
-    groq_base_url: str = "https://api.groq.com/openai/v1"
-    groq_connect_timeout_millis: int = Field(default=5_000, gt=0)
-
     # Tiempo total para redactarla; debe ser menor que AI_SERVICE_FEEDBACK_READ_TIMEOUT_MILLIS del backend.
     feedback_total_timeout_millis: int = Field(default=125_000, gt=0)
     feedback_cache_ttl_seconds: int = Field(default=86_400, ge=0)
@@ -108,7 +104,7 @@ class Settings(BaseSettings):
         "Preguntas sobre el tueste de café: primer crack, first crack, temperatura de carga, "
         "tiempo de desarrollo, reacción de Maillard, secado, tambor, gas.")
 
-    # Groq redacta la respuesta hablada; sin respaldo local para no esperar a phi4-mini.
+    # La respuesta hablada la redacta OLLAMA_MODEL con poca temperatura para no salirse de la evidencia.
     ollama_voice_temperature: float = Field(default=0.2, ge=0)
     # Tope de la respuesta JSON de Ollama; si se corta, el JSON queda inválido y se responde la frase fija.
     ollama_voice_num_predict: int = Field(default=300, gt=0)

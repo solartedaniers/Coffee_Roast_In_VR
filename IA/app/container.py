@@ -11,9 +11,7 @@ from app.evaluation.rubric_grader import RubricGrader
 from app.evaluation.service import RoastEvaluationService
 from app.feedback.cache import FeedbackCache
 from app.feedback.prompt_builder import FeedbackPromptBuilder
-from app.feedback.providers.base import FeedbackProvider
-from app.feedback.providers.chain import ProviderChain
-from app.feedback.providers.groq import GroqFeedbackProvider, GroqOptions
+from app.feedback.providers.generator import FeedbackGenerator
 from app.feedback.providers.ollama import OllamaFeedbackProvider, OllamaOptions
 from app.feedback.service import FeedbackService
 from app.feedback.text_cleaner import FeedbackTextCleaner
@@ -74,26 +72,18 @@ def seconds(millis: int) -> float:
     return millis / MILLIS_PER_SECOND
 
 
-def build_providers(settings: Settings, http: BoundedHttpClient) -> dict[str, FeedbackProvider]:
-    return {
-        "groq": GroqFeedbackProvider(http, GroqOptions(
-            base_url=settings.groq_base_url, api_key=settings.groq_api_key, model=settings.groq_model,
-            temperature=settings.groq_temperature, max_completion_tokens=settings.groq_max_completion_tokens,
-            reasoning_effort=settings.groq_reasoning_effort,
-            connect_timeout_seconds=seconds(settings.groq_connect_timeout_millis),
-            read_timeout_seconds=seconds(settings.groq_read_timeout_millis))),
-        "ollama": OllamaFeedbackProvider(http, OllamaOptions(
-            base_url=settings.ollama_base_url, model=settings.ollama_model,
-            keep_alive=settings.ollama_keep_alive_value, temperature=settings.ollama_temperature,
-            num_predict=settings.ollama_num_predict, num_ctx=settings.ollama_num_ctx,
-            connect_timeout_seconds=seconds(settings.ollama_connect_timeout_millis),
-            read_timeout_seconds=seconds(settings.ollama_read_timeout_millis))),
-    }
+def build_feedback_provider(settings: Settings, http: BoundedHttpClient) -> OllamaFeedbackProvider:
+    return OllamaFeedbackProvider(http, OllamaOptions(
+        base_url=settings.ollama_base_url, model=settings.ollama_model,
+        keep_alive=settings.ollama_keep_alive_value, temperature=settings.ollama_temperature,
+        num_predict=settings.ollama_num_predict, num_ctx=settings.ollama_num_ctx,
+        connect_timeout_seconds=seconds(settings.ollama_connect_timeout_millis),
+        read_timeout_seconds=seconds(settings.ollama_read_timeout_millis)))
 
 
 def provider_configuration(settings: Settings) -> str:
-    models = {"groq": settings.groq_model, "ollama": settings.ollama_model}
-    return ",".join(f"{name}:{models[name]}" for name in settings.feedback_provider_chain)
+    """Parte de la clave de la caché: si cambia el modelo, no se reutiliza un texto de otro modelo."""
+    return f"ollama:{settings.ollama_model}"
 
 
 def build_http(settings: Settings) -> BoundedHttpClient:
@@ -174,17 +164,11 @@ def build_grader(settings: Settings, http: BoundedHttpClient) -> RubricGrader:
             read_timeout_seconds=seconds(settings.evaluation_groq_read_timeout_millis)))
 
 
-def uses_ollama_llm(settings: Settings) -> bool:
-    return ("ollama" in settings.feedback_provider_chain or settings.voice_answer_provider == "ollama"
-            or settings.evaluation_provider == "ollama")
-
-
 def build_preloader(settings: Settings, http: BoundedHttpClient, embeddings: OllamaEmbeddings,
                     voice: VoiceAssistantService) -> LocalModelPreloader:
     ollama = OllamaPreload(
         settings.ollama_base_url, settings.ollama_model, settings.ollama_keep_alive_value, settings.ollama_num_ctx,
-        HttpTimeout(seconds(settings.ollama_connect_timeout_millis), seconds(settings.ollama_read_timeout_millis)),
-    ) if uses_ollama_llm(settings) else None
+        HttpTimeout(seconds(settings.ollama_connect_timeout_millis), seconds(settings.ollama_read_timeout_millis)))
     whisper = next((transcriber for transcriber in voice.pipeline.transcription.transcribers
                     if isinstance(transcriber, FasterWhisperTranscriber)), None)
     return LocalModelPreloader(http, ollama, embeddings, whisper)
@@ -195,14 +179,13 @@ def build_services(settings: Settings) -> Services:
     database = build_database(settings)
     development_range = DevelopmentTimeRange(settings.rag_dtr_optimal_min, settings.rag_dtr_optimal_max)
     embeddings = build_embeddings(settings, http)
-    providers = build_providers(settings, http)
     cache = FeedbackCache(settings.feedback_cache_ttl_seconds, settings.feedback_cache_max_entries)
     feedback = FeedbackService(
         RagContextRetriever(build_chunk_search(settings, database, embeddings),
                             RagQueryBuilder(development_range), settings.rag_top_k, build_citations(settings)),
         FeedbackPromptBuilder(development_range),
-        ProviderChain([providers[name] for name in settings.feedback_provider_chain], FeedbackTextCleaner(),
-                      seconds(settings.feedback_total_timeout_millis)),
+        FeedbackGenerator(build_feedback_provider(settings, http), FeedbackTextCleaner(),
+                          seconds(settings.feedback_total_timeout_millis)),
         cache,
         provider_configuration(settings),
     )

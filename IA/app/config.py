@@ -6,7 +6,6 @@ from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 SERVICE_ROOT = Path(__file__).resolve().parents[1]
-SUPPORTED_FEEDBACK_PROVIDERS = frozenset({"groq", "ollama"})
 SUPPORTED_TRANSCRIPTION_PROVIDERS = frozenset({"groq", "azure", "faster-whisper"})
 SUPPORTED_SPEECH_PROVIDERS = frozenset({"azure", "piper"})
 
@@ -42,17 +41,9 @@ class Settings(BaseSettings):
 
     groq_api_key: SecretStr | None = None
     groq_base_url: str = "https://api.groq.com/openai/v1"
-    groq_model: str = "openai/gpt-oss-120b"
     groq_connect_timeout_millis: int = Field(default=5_000, gt=0)
-    groq_read_timeout_millis: int = Field(default=15_000, gt=0)
-    groq_temperature: float = Field(default=0.4, ge=0)
-    # gpt-oss razona antes de responder y ese razonamiento también consume este límite.
-    groq_max_completion_tokens: int = Field(default=1_024, gt=0)
-    groq_reasoning_effort: str = "low"
 
-    # Orden de la cadena de respaldo: se prueba el primero y, si falla, el siguiente.
-    feedback_providers: str = "ollama"
-    # Tiempo total de la cadena; debe ser menor que AI_SERVICE_FEEDBACK_READ_TIMEOUT_MILLIS del backend.
+    # Tiempo total para redactarla; debe ser menor que AI_SERVICE_FEEDBACK_READ_TIMEOUT_MILLIS del backend.
     feedback_total_timeout_millis: int = Field(default=125_000, gt=0)
     feedback_cache_ttl_seconds: int = Field(default=86_400, ge=0)
     feedback_cache_max_entries: int = Field(default=500, ge=0)
@@ -186,11 +177,6 @@ class Settings(BaseSettings):
     # Menor que AI_SERVICE_EVALUATION_READ_TIMEOUT_MILLIS del backend (40000), igual que el de Groq.
     evaluation_ollama_read_timeout_millis: int = Field(default=30_000, gt=0)
 
-    @field_validator("feedback_providers")
-    @classmethod
-    def known_providers(cls, value: str) -> str:
-        return provider_chain(value, SUPPORTED_FEEDBACK_PROVIDERS)
-
     @field_validator("voice_transcription_providers")
     @classmethod
     def known_transcription_providers(cls, value: str) -> str:
@@ -200,10 +186,6 @@ class Settings(BaseSettings):
     @classmethod
     def known_speech_providers(cls, value: str) -> str:
         return provider_chain(value, SUPPORTED_SPEECH_PROVIDERS)
-
-    @property
-    def feedback_provider_chain(self) -> list[str]:
-        return self.feedback_providers.split(",")
 
     @property
     def transcription_provider_chain(self) -> list[str]:

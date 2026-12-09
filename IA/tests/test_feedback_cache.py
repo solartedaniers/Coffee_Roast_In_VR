@@ -52,8 +52,8 @@ def test_keys_depend_on_the_session_the_level_and_the_configuration():
     session = RoastFeedbackRequest(result=RoastingResult.PERFECT, quality_score=92,
                                    knowledge_level=KnowledgeLevel.BEGINNER)
 
-    same = FeedbackCache.key_for(session, "groq:openai/gpt-oss-120b")
-    assert same == FeedbackCache.key_for(session.model_copy(), "groq:openai/gpt-oss-120b")
-    assert same != FeedbackCache.key_for(session, "groq:openai/gpt-oss-20b")
+    same = FeedbackCache.key_for(session, "ollama:phi4-mini")
+    assert same == FeedbackCache.key_for(session.model_copy(), "ollama:phi4-mini")
+    assert same != FeedbackCache.key_for(session, "ollama:llama3.2")
     assert same != FeedbackCache.key_for(session.model_copy(update={"knowledge_level": KnowledgeLevel.ADVANCED}),
-                                         "groq:openai/gpt-oss-120b")
+                                         "ollama:phi4-mini")

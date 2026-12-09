@@ -58,9 +58,7 @@ def test_keeps_the_same_pgvector_table(settings):
 
 
 def test_by_default_no_session_data_leaves_the_machine(settings):
-    assert settings.feedback_provider_chain == ["ollama"]
     assert settings.evaluation_provider == "none"
-    assert settings.groq_model == "openai/gpt-oss-120b"
     assert settings.groq_api_key is None
 
 
@@ -75,24 +73,14 @@ def test_caches_feedback_for_a_day_with_500_entries(settings):
 
 
 def test_reads_values_from_the_environment(settings, monkeypatch):
-    monkeypatch.setenv("GROQ_MODEL", "openai/gpt-oss-20b")
-    monkeypatch.setenv("FEEDBACK_PROVIDERS", " Ollama ")
+    monkeypatch.setenv("OLLAMA_MODEL", "llama3.2")
     monkeypatch.setenv("GROQ_API_KEY", "test-key")
 
     configured = Settings(_env_file=None)
 
-    assert configured.groq_model == "openai/gpt-oss-20b"
-    assert configured.feedback_provider_chain == ["ollama"]
+    assert configured.ollama_model == "llama3.2"
     assert configured.groq_api_key.get_secret_value() == "test-key"
     assert "test-key" not in repr(configured)
-
-
-@pytest.mark.parametrize("chain", ["", "openai", "groq,groq"])
-def test_rejects_an_invalid_provider_chain(settings, monkeypatch, chain):
-    monkeypatch.setenv("FEEDBACK_PROVIDERS", chain)
-
-    with pytest.raises(ValidationError):
-        Settings(_env_file=None)
 
 
 def test_keeps_the_voice_assistant_defaults(settings):

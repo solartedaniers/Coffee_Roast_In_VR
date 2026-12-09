@@ -1,11 +1,12 @@
 import io
 import wave
+from array import array
 from types import SimpleNamespace
 
 import pytest
 
 from app.voice.transcription.base import NoSpeechDetected, TranscriptionUnavailable
-from app.voice.transcription.faster_whisper import FasterWhisperOptions, FasterWhisperTranscriber
+from app.voice.transcription.faster_whisper import FasterWhisperOptions, FasterWhisperTranscriber, wav_samples
 
 
 def pcm16_wav(samples=(0, 16384, -32768)) -> bytes:
@@ -19,6 +20,11 @@ def pcm16_wav(samples=(0, 16384, -32768)) -> bytes:
 
 
 WAV = pcm16_wav()
+
+
+def stdlib_samples(wav: bytes) -> list[float]:
+    with wave.open(io.BytesIO(wav)) as source:
+        return [sample / 32768 for sample in array("h", source.readframes(source.getnframes()))]
 
 
 class FakeModel:
@@ -42,7 +48,7 @@ def transcriber(tmp_path, model, model_dir="model"):
     options = FasterWhisperOptions(model_dir=tmp_path / model_dir if model_dir else None, compute_type="int8",
                                    cpu_threads=4, beam_size=1, language="es", prompt="Tueste de café.")
     (tmp_path / "model").mkdir(exist_ok=True)
-    return FasterWhisperTranscriber(options, loader), loads
+    return FasterWhisperTranscriber(options, loader, stdlib_samples), loads
 
 
 def test_transcribes_in_spanish_and_loads_the_model_once(tmp_path):
@@ -54,7 +60,6 @@ def test_transcribes_in_spanish_and_loads_the_model_once(tmp_path):
 
     assert len(loads) == 1
     audio, options = model.calls[0]
-    # Las muestras PCM16 pasan normalizadas a [-1, 1], sin decodificar con PyAV.
     assert audio == [0.0, 0.5, -1.0]
     assert options == {"language": "es", "beam_size": 1, "temperature": 0, "initial_prompt": "Tueste de café.",
                        "condition_on_previous_text": False}
@@ -81,3 +86,11 @@ def test_reports_a_failed_transcription_so_the_chain_tries_the_next(tmp_path):
 
     with pytest.raises(TranscriptionUnavailable, match="bad audio"):
         whisper.transcribe(WAV, 5)
+
+
+def test_passes_the_pcm16_samples_normalized_without_pyav():
+    numpy = pytest.importorskip("numpy")
+
+    samples = wav_samples(WAV)
+
+    assert samples.dtype == numpy.float32 and samples.tolist() == [0.0, 0.5, -1.0]

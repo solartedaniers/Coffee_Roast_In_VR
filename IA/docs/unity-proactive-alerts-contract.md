@@ -1,6 +1,6 @@
 # Contrato de las alertas proactivas (Unity → backend)
 
-Durante el tueste el asistente habla por su cuenta en los momentos clave: carga fuera de rango, subida muy rápida o muy lenta, estancamiento, tueste lento o largo, primer crack, desarrollo y riesgo de quemado. Las reglas no corren en el servidor: Unity descarga al empezar el tueste un **paquete** con las reglas, la frase de su nivel y el audio ya sintetizado, y lo evalúa localmente una vez por segundo. Así no hay latencia de red, funciona sin WiFi y no se gasta la cuota de Azure en cada alerta.
+Durante el tueste el asistente habla por su cuenta en los momentos clave: carga fuera de rango, subida muy rápida o muy lenta, estancamiento, tueste lento o largo, primer crack, desarrollo y riesgo de quemado. Las reglas no corren en el servidor: Unity descarga al empezar el tueste un **paquete** con las reglas, la frase de su nivel y el audio ya sintetizado, y lo evalúa localmente una vez por segundo. Así no hay latencia de red, funciona sin WiFi y cada frase se sintetiza una sola vez.
 
 El catálogo completo, con la fuente de cada umbral, está en `IA/config/proactive_alerts.json`. Este documento es la especificación que debe seguir el evaluador en C#.
 
@@ -21,7 +21,7 @@ El catálogo completo, con la fuente de cada umbral, está en `IA/config/proacti
 
 Sugerencia: esperar hasta 30 s. El ETag es distinto por nivel: si el jugador cambia de nivel, el guardado no coincide y llega el paquete nuevo.
 
-Tamaño medido (revisión 2, todo con voz de Azure): BEGINNER 7,5 MB, INTERMEDIATE 4,2 MB, ADVANCED 2,0 MB. Con el ETag, la descarga se hace una sola vez por versión.
+Tamaño medido en la revisión 2, con la voz que había entonces: BEGINNER 7,5 MB, INTERMEDIATE 4,2 MB, ADVANCED 2,0 MB. Con el ETag, la descarga se hace una sola vez por versión.
 
 ## Paquete de respaldo y regla de versión
 
@@ -56,7 +56,7 @@ Un `schemaVersion` desconocido significa que cambió la forma de las reglas: ese
       "maxRepeats": 2,
       "requiresQuietSeconds": 0,
       "text": "Cuidado, el grano se acerca al límite de quemado de 220 grados. ...",
-      "audio": {"format": "wav", "sampleRateHz": 22050, "provider": "azure", "base64": "UklGR..."}
+      "audio": {"format": "wav", "sampleRateHz": 22050, "provider": "piper", "base64": "UklGR..."}
     }
   ]
 }

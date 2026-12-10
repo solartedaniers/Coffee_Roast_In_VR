@@ -73,7 +73,7 @@ class AiEvaluationClientTests {
     }
 
     @Test
-    void aGroqFailureOrAnUnreachableServiceIsWorthRetrying() {
+    void aModelFailureOrAnUnreachableServiceIsWorthRetrying() {
         aiService.expect(requestTo(EVALUATION_URL)).andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
         assertThatThrownBy(() -> client.evaluate(TRACE)).isInstanceOf(AiServiceUnavailableException.class);
 

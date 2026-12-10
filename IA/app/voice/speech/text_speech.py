@@ -1,14 +1,14 @@
 """Lee en voz alta un texto que arma el backend: la nota y la retroalimentación al terminar el tueste.
 
-Usa la misma cadena de voces del asistente (Azure con su contador mensual y Piper de respaldo). Lo último
-leído queda en memoria para que pedir otra vez el mismo tueste no gaste caracteres de Azure.
+Usa la misma voz local del asistente (Piper). Lo último leído queda en memoria para que pedir otra vez
+el mismo tueste no vuelva a sintetizarlo.
 """
 import threading
 from collections import OrderedDict
 
 from app.voice.deadline import Deadline
 from app.voice.speech.base import SynthesizedAudio
-from app.voice.speech.chain import SpeechChain
+from app.voice.speech.output import SpeechOutput
 
 
 class SpeechTextRejected(Exception):
@@ -16,8 +16,8 @@ class SpeechTextRejected(Exception):
 
 
 class TextSpeech:
-    def __init__(self, chain: SpeechChain, max_chars: int, cache_max_entries: int, time_budget_seconds: float):
-        self.chain = chain
+    def __init__(self, output: SpeechOutput, max_chars: int, cache_max_entries: int, time_budget_seconds: float):
+        self.output = output
         self.max_chars = max_chars
         self.cache_max_entries = cache_max_entries
         self.time_budget_seconds = time_budget_seconds
@@ -25,14 +25,14 @@ class TextSpeech:
         self.lock = threading.Lock()
 
     def speak(self, text: str) -> SynthesizedAudio | None:
-        """None si ninguna voz pudo; el jugador igual tiene el texto en pantalla."""
+        """None si la voz no pudo; el jugador igual tiene el texto en pantalla."""
         spoken = text.strip()
         if not spoken or len(spoken) > self.max_chars:
             raise SpeechTextRejected(f"The text must have between 1 and {self.max_chars} characters")
         cached = self._cached(spoken)
         if cached is not None:
             return cached
-        audio = self.chain.speak(spoken, Deadline(self.time_budget_seconds))
+        audio = self.output.speak(spoken, Deadline(self.time_budget_seconds))
         if audio is not None:
             self._remember(spoken, audio)
         return audio

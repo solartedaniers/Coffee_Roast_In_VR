@@ -92,11 +92,11 @@ def test_builds_the_real_services_without_contacting_anything(settings):
     services = build_services(settings)
 
     assert services.feedback.configuration == "ollama:phi4-mini"
-    assert [provider.name for provider in services.feedback.chain.providers] == ["ollama"]
+    assert services.feedback.generator.provider.name == "ollama"
     assert services.evaluation is None
 
 
-def test_builds_only_the_configured_providers(settings, monkeypatch):
-    monkeypatch.setenv("FEEDBACK_PROVIDERS", "ollama")
+def test_the_feedback_cache_key_follows_the_ollama_model(monkeypatch):
+    monkeypatch.setenv("OLLAMA_MODEL", "llama3.2")
 
-    assert provider_configuration(Settings(_env_file=None)) == "ollama:phi4-mini"
+    assert provider_configuration(Settings(_env_file=None)) == "ollama:llama3.2"

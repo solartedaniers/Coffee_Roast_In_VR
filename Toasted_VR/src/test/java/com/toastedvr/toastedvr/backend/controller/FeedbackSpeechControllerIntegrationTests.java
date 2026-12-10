@@ -47,7 +47,7 @@ import org.springframework.test.web.servlet.MockMvc;
 class FeedbackSpeechControllerIntegrationTests {
 
     private static final String FEEDBACK = "Bajaste bien el gas en el secado.";
-    private static final String AUDIO = "{\"audio\":{\"format\":\"wav\",\"sampleRateHz\":22050,\"base64\":\"UklGRg==\"},\"provider\":\"azure\"}";
+    private static final String AUDIO = "{\"audio\":{\"format\":\"wav\",\"sampleRateHz\":22050,\"base64\":\"UklGRg==\"},\"provider\":\"piper\"}";
 
     @Autowired
     private MockMvc mockMvc;

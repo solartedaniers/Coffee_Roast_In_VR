@@ -13,7 +13,7 @@ import com.toastedvr.toastedvr.backend.dto.SessionResultResponse;
 import org.springframework.stereotype.Service;
 
 // Lee en voz alta la nota final y la retroalimentación de una sesión del jugador. El texto lo arma el
-// backend desde la sesión guardada: Unity no manda texto, así nadie gasta la cuota de Azure con lo que quiera.
+// backend desde la sesión guardada: Unity no manda texto, así nadie pone a sintetizar lo que quiera.
 @Service
 public class FeedbackSpeechService {
 

@@ -2,7 +2,9 @@
 
 Aquí tengo separada toda la parte de IA del proyecto: la retroalimentación de cada sesión de tueste, el asistente de voz que responde preguntas durante el tueste y el RAG sobre los PDFs de `rag-docs/`. Es un servicio en Python con FastAPI que corre en el host, fuera de Docker, igual que Ollama.
 
-🔁 La retroalimentación la redacta un LLM con cadena de respaldo: primero Groq (`openai/gpt-oss-120b`) y, si falla o se queda sin cuota, Ollama local (`phi4-mini`). Si ninguno responde, la retroalimentación queda vacía y la sesión se ve igual que siempre.
+🔒 Todo corre en mi equipo: Ollama (`phi4-mini` y `nomic-embed-text`), faster-whisper y Piper. Ningún dato de la sesión ni ningún audio sale a Internet; el cliente HTTP del servicio solo acepta la dirección de Ollama.
+
+🔁 La retroalimentación la redacta `phi4-mini` en Ollama. Si no responde a tiempo, la retroalimentación queda vacía y la sesión se ve igual que siempre.
 
 🇪🇸 Al modelo le paso el resultado en español (Desarrollado, Crudo, Quemado u Horneado, como en el historial), porque con el valor interno en inglés lo copiaba en el texto que lee el jugador. La temperatura final la comparo con la franja ideal del puntaje (205–212 °C) y no con el objetivo del jugador, que es el del modo automático: antes un tueste bueno a 207 °C salía "por encima del objetivo". Si el resultado es Desarrollado y la temperatura final, la duración (10–15 min) y el desarrollo (18–22 %) quedaron en rango, le pido que felicite y sugiera repetir la misma estrategia, porque sin eso proponía alargar o acortar el desarrollo y lo sacaba de la franja.
 
@@ -12,23 +14,23 @@ Aquí tengo separada toda la parte de IA del proyecto: la retroalimentación de 
 
 - 🐍 Python 3.12 o superior.
 - 🐘 La base de datos del proyecto levantada (`docker compose up -d postgres` desde la raíz). Uso la misma base que el backend y solo toco las tablas del RAG: `rag_ingested_documents` y `rag_document_chunks` (índice HNSW de 768 dimensiones, distancia coseno). Al arrancar no se borra ni se recrea nada: solo se crean si no existen.
-- 🦙 Ollama instalado y corriendo en el host. `nomic-embed-text` es obligatorio porque con él está indexado el RAG; `phi4-mini` es el respaldo de Groq:
+- 🦙 Ollama instalado y corriendo en el host. `nomic-embed-text` es el modelo con el que está indexado el RAG y `phi4-mini` redacta la retroalimentación, las respuestas de voz y, si la activo, la calificación:
 
 ```bash
 ollama pull nomic-embed-text
 ollama pull phi4-mini
 ```
 
-- 🔑 Una llave de Groq (https://console.groq.com, capa gratuita). Es opcional: sin llave se usa solo Ollama.
+- 🎧 faster-whisper y Piper para el asistente de voz (ver [Instalar la voz local](#-instalar-la-voz-local)).
 
 ## 🚀 Cómo lo levanto
 
-1. Creo `IA/.env` a partir de `IA/.env.example` y pongo la contraseña de la base (la misma `POSTGRES_PASSWORD` del `.env` de la raíz) y `GROQ_API_KEY`. Ese archivo nunca se sube a git.
+1. Creo `IA/.env` a partir de `IA/.env.example` y pongo la contraseña de la base (la misma `POSTGRES_PASSWORD` del `.env` de la raíz). Ese archivo nunca se sube a git.
 2. La primera vez creo el entorno virtual desde la carpeta `IA/`:
 
 ```bash
 py -3.12 -m venv .venv
-.venv/Scripts/python -m pip install -e ".[dev]"
+.venv/Scripts/python -m pip install -e ".[dev,local-voice]"
 ```
 
 En Linux o macOS es `python3.12 -m venv .venv` y `.venv/bin/python`.
@@ -49,11 +51,11 @@ Son internos, solo para el backend, y no tienen autenticación propia: la autent
 
 | Método | Ruta | Uso |
 |---|---|---|
-| `POST` | `/api/v1/feedback` | Recibe los datos de la sesión y responde `{"feedback": "..."}` (`null` si ningún proveedor respondió) |
+| `POST` | `/api/v1/feedback` | Recibe los datos de la sesión y responde `{"feedback": "..."}` (`null` si el modelo no respondió) |
 | `POST` | `/api/v1/rag/ingest` | Ingesta los PDFs de `rag-docs/` que sean nuevos o hayan cambiado |
 | `GET` | `/api/v1/alerts/package` | Paquete de alertas proactivas de un nivel, con `ETag` (ver [Alertas proactivas](#alertas-proactivas)) |
-| `POST` | `/api/v1/evaluation` | Califica las decisiones de una sesión con la rúbrica (ver [Calificación del tueste](#calificación-del-tueste)); 503 si Groq no responde |
-| `POST` | `/api/v1/voice/speech` | Lee en voz alta `{"text": "..."}` (la nota y la retroalimentación que arma el backend al terminar el tueste en Unity) con la misma voz y el mismo contador de Azure del asistente; 400 si pasa de `VOICE_SPEECH_MAX_CHARS` y 503 si ninguna voz pudo |
+| `POST` | `/api/v1/evaluation` | Califica las decisiones de una sesión con la rúbrica (ver [Calificación del tueste](#calificación-del-tueste)); 404 con `EVALUATION_PROVIDER=none` y 503 si el modelo no responde |
+| `POST` | `/api/v1/voice/speech` | Lee en voz alta `{"text": "..."}` (la nota y la retroalimentación que arma el backend al terminar el tueste en Unity) con la misma voz del asistente; 400 si pasa de `VOICE_SPEECH_MAX_CHARS` y 503 si Piper no pudo |
 
 El contrato es exactamente el mismo que tenía la versión anterior en Java, así que el backend no cambió. Un cuerpo inválido responde 400.
 
@@ -93,15 +95,15 @@ Después corro la ingesta (`python -m app.rag.ingest_cli` en el servidor, o `POS
 
 ## 🗃️ Caché de retroalimentación
 
-El backend pide la retroalimentación cada vez que se abre una sesión. Para no gastar cuota del proveedor en cada apertura, guardo en memoria las respuestas por 24 horas (máximo 500). La llave incluye los datos de la sesión, el nivel y los modelos configurados, así que cambiar de modelo no reutiliza respuestas viejas. La caché se vacía si una ingesta agrega material nuevo y se pierde al reiniciar el servicio. Con `FEEDBACK_CACHE_TTL_SECONDS=0` queda desactivada.
+El backend pide la retroalimentación cada vez que se abre una sesión. Para no hacer esperar al jugador ni ocupar a Ollama en cada apertura, guardo en memoria las respuestas por 24 horas (máximo 500). La llave incluye los datos de la sesión, el nivel y los modelos configurados, así que cambiar de modelo no reutiliza respuestas viejas. La caché se vacía si una ingesta agrega material nuevo y se pierde al reiniciar el servicio. Con `FEEDBACK_CACHE_TTL_SECONDS=0` queda desactivada.
 
 ## ⚙️ Configuración
 
-Todo sale de variables de entorno o de `IA/.env` (ver `IA/.env.example`): dirección y puerto, base de datos, orden de proveedores (`FEEDBACK_PROVIDERS`), modelo y tiempos de Groq, modelo y opciones de Ollama, caché, cantidad de fragmentos por consulta (`RAG_TOP_K`) y tamaño de los fragmentos.
+Todo sale de variables de entorno o de `IA/.env` (ver `IA/.env.example`): dirección y puerto, base de datos, modelo y opciones de Ollama, caché, cantidad de fragmentos por consulta (`RAG_TOP_K`) y tamaño de los fragmentos.
 
-`FEEDBACK_TOTAL_TIMEOUT_MILLIS` (125 s por defecto) es el tiempo total que tiene la cadena para responder, repartido entre los proveedores. Siempre lo dejo menor que `AI_SERVICE_FEEDBACK_READ_TIMEOUT_MILLIS` del backend (130 s), para que el backend no se canse de esperar justo cuando Ollama está respondiendo.
+`FEEDBACK_TOTAL_TIMEOUT_MILLIS` (125 s por defecto) es el tiempo total que tiene Ollama para redactar la retroalimentación. Siempre lo dejo menor que `AI_SERVICE_FEEDBACK_READ_TIMEOUT_MILLIS` del backend (130 s), para que el backend no se canse de esperar justo cuando Ollama está respondiendo.
 
-Para usar el modelo más rápido de Groq pongo `GROQ_MODEL=openai/gpt-oss-20b`; para no usar Groq, `FEEDBACK_PROVIDERS=ollama`.
+`OLLAMA_MODEL` es el mismo modelo para todo y `OLLAMA_NUM_CTX` es el mismo contexto en todas las llamadas, para que Ollama no recargue el modelo entre una y otra. Con `OLLAMA_KEEP_ALIVE=-1` queda cargado en memoria, y al arrancar el servicio lo precarga junto con faster-whisper. Los valores de `IA/.env.example` son para un equipo de 8 GB de RAM sin GPU; ahí mismo dejo comentados los que conviene usar con 16 GB o más.
 
 Del RAG también configuro los filtros sobre lo recuperado (`RAG_DEDUPLICATE_CHUNKS`, `RAG_MAX_CHUNKS_PER_PAGE`, `RAG_CANDIDATE_POOL`) y la partición del texto al indexar (`RAG_TEXT_SPLITTER`, `RAG_MIN_CHUNK_CHARS`, `RAG_REPEATED_LINE_PAGE_RATIO`). Los títulos legibles de cada PDF, que uso en las citas, están en `rag-docs/document_titles.json`: cuando agrego un PDF le agrego su título ahí (un test revisa que no falte ninguno).
 
@@ -158,7 +160,7 @@ La latencia de la línea base (891 ms) incluye cargar el modelo en frío; con el
 - **Búsqueda híbrida con RRF** (02 y 03): la búsqueda de texto en español la dominan palabras como "café" o "tueste", que aparecen en más del 19 % de los fragmentos. Quitándolas mejora, pero aun así no supera a la línea base.
 - **Umbral de relevancia** (04): con nomic-embed-text la similitud de los fragmentos correctos (mediana 0,71) y la del mejor fragmento de las preguntas sin respuesta (0,71–0,76) se solapan, así que cualquier umbral quita aciertos antes que ruido. Por eso las 5 negativas siempre reciben contexto.
 - **Prefijos `search_query:` / `search_document:` de nomic** (07, 08, 11 y 17): no mejoraron en ningún índice.
-- **Traducir la consulta con Groq** (09 y `09b-traduccion-union-por-posicion.txt`): sube mucho las preguntas cuya respuesta está en los PDFs en inglés (MRR 0,20 → 0,65), pero desplaza a los españoles; ninguna forma de unir los resultados supera a 06 y cada consulta tarda ~1,5 s más.
+- **Traducir la consulta con un LLM en la nube** (09 y `09b-traduccion-union-por-posicion.txt`): sube mucho las preguntas cuya respuesta está en los PDFs en inglés (MRR 0,20 → 0,65), pero desplaza a los españoles; ninguna forma de unir los resultados supera a 06 y cada consulta tarda ~1,5 s más.
 - **Modelo multilingüe bge-m3** (16): con la misma partición queda por debajo de nomic (0,342 contra 0,482). Revisándolo, varias de sus respuestas son páginas relevantes que no están entre las esperadas: es una limitación de etiquetar por página.
 
 🔎 Un hallazgo importante: el índice actual (1243 fragmentos) lo armó la versión en Java, cuyo lector de PDF dejaba el texto con muchos espacios. Reingestar los mismos PDFs con el lector de Python, sin ningún otro cambio, deja 390 fragmentos y baja el MRR a 0,335 (10). Por eso, cuando reingeste, lo hago con la partición por frases de 500 y no con la de caracteres.
@@ -206,27 +208,26 @@ En la práctica:
 
 Durante el tueste el jugador puede preguntar por voz y oír la respuesta en pocos segundos. Unity llama al backend (`POST /api/v1/roasting/assistant/questions`) y el backend llama aquí a `POST /api/v1/voice/questions` con el audio, el usuario, su nivel y el estado del tueste. El contrato completo para Unity está en [docs/unity-voice-contract.md](docs/unity-voice-contract.md).
 
-Cada pregunta pasa por cuatro pasos, cada uno con respaldo:
+Cada pregunta pasa por cuatro pasos, todos locales:
 
-1. 🎧 **Voz a texto:** Groq Whisper (`whisper-large-v3-turbo`); si falla, Azure Speech. Las frases que Whisper inventa con el silencio ("Gracias por ver el video"…) se filtran con `config/whisper_silence_phrases.json` y responden 422.
-2. 📚 **Fragmentos del RAG:** los 3 más cercanos a la pregunta, con su cita validada.
-3. 💬 **Respuesta:** Groq `openai/gpt-oss-20b` con salida JSON estricta, máximo 3 frases, adaptada al nivel del jugador y con las 2 últimas respuestas del mismo intento como contexto. Para aconsejar el gas también le paso la guía de la web (`config/roast_guide.json`), que es el mismo texto de `es.json`: el test `roastGuideContract.test.js` del frontend comprueba que coincide y que trae los números de `RoastConstants.js`. El objetivo de temperatura solo aparece en el estado después del primer crack: antes, "faltan 83 °C del objetivo" hacía que pidiera subir el gas en pleno secado. El modelo tiene que decir qué fuentes usó (PDFs, el estado del tueste o la guía); si no usa ninguna o cita una que no se le dio, el asistente se abstiene en vez de inventar. Además, cada cifra de la respuesta (temperatura, porcentaje de gas, tiempo) tiene que aparecer en los fragmentos que citó, en el estado del tueste o en la guía (si los citó) o en la pregunta, con un margen de redondeo de `VOICE_FIGURE_TOLERANCE`. Las frases con cifras sin respaldo se quitan y, si no queda ninguna, se abstiene: es un simulador para enseñar y una cifra inventada enseña algo falso. El prompt le pide al modelo dar solo la dirección ("baja un poco el gas") cuando no tiene una cifra con respaldo. Solo reviso cifras escritas con dígitos, que es como el prompt le pide escribirlas. No hay respaldo en Ollama a propósito: phi4-mini tarda demasiado para una respuesta hablada.
-4. 🔊 **Texto a voz:** Azure (`es-CO-SalomeNeural`); si falla o se llega al límite mensual, Piper local con `es_MX-claude-high`.
+1. 🎧 **Voz a texto:** faster-whisper con el modelo `small` en int8 y el vocabulario del tueste como prompt (`FASTER_WHISPER_*`). Las frases que Whisper inventa con el silencio ("Gracias por ver el video"…) se filtran con `config/whisper_silence_phrases.json` y responden 422.
+2. 📚 **Fragmentos del RAG:** los más cercanos (`VOICE_RAG_TOP_K`, 2 por defecto) a la pregunta, con su cita validada.
+3. 💬 **Respuesta:** `phi4-mini` en Ollama con salida JSON estricta (el esquema va como `format`), máximo 3 frases, adaptada al nivel del jugador y con las 2 últimas respuestas del mismo intento como contexto. Para aconsejar el gas también le paso la guía de la web (`config/roast_guide.json`, recortada en frases completas hasta `VOICE_GUIDE_MAX_CHARS`), que es el mismo texto de `es.json`: el test `roastGuideContract.test.js` del frontend comprueba que coincide y que trae los números de `RoastConstants.js`. El objetivo de temperatura solo aparece en el estado después del primer crack: antes, "faltan 83 °C del objetivo" hacía que pidiera subir el gas en pleno secado. El modelo tiene que decir qué fuentes usó (PDFs, el estado del tueste o la guía); si no usa ninguna o cita una que no se le dio, el asistente se abstiene en vez de inventar. Además, cada cifra de la respuesta (temperatura, porcentaje de gas, tiempo) tiene que aparecer en los fragmentos que citó, en el estado del tueste o en la guía (si los citó) o en la pregunta, con un margen de redondeo de `VOICE_FIGURE_TOLERANCE`. Las frases con cifras sin respaldo se quitan y, si no queda ninguna, se abstiene: es un simulador para enseñar y una cifra inventada enseña algo falso. El prompt le pide al modelo dar solo la dirección ("baja un poco el gas") cuando no tiene una cifra con respaldo. Solo reviso cifras escritas con dígitos, que es como el prompt le pide escribirlas. Si la respuesta JSON pasa de `OLLAMA_VOICE_NUM_PREDICT` tokens queda cortada y se responde la frase fija.
+4. 🔊 **Texto a voz:** Piper con `es_MX-claude-high`.
 
-Si Groq no responde, el jugador oye una frase fija ("No puedo responder en este momento…"). Esa frase y la de abstención están en `config/voice_messages.json` y su audio se genera al arrancar y queda guardado en `voice-cache/`, así que se oyen al instante y sin gastar cuota.
+Si el modelo no responde a tiempo, el jugador oye una frase fija ("No puedo responder en este momento…"). Esa frase y la de abstención están en `config/voice_messages.json` y su audio se genera al arrancar y queda guardado en `voice-cache/`, así que se oyen al instante.
 
 Límites (todos en `IA/.env`): una pregunta a la vez y 6 por minuto por jugador, audio de hasta 15 s y 600 000 bytes, y 25 s en total por pregunta (`VOICE_TOTAL_TIMEOUT_MILLIS`, menor que los 30 s que espera el backend en `AI_SERVICE_VOICE_READ_TIMEOUT_MILLIS`).
 
-### 💸 Cuotas gratuitas
-
-- **Azure Speech F0:** 500 000 caracteres de voz al mes. Llevo mi propio contador en la tabla `tts_monthly_usage` y al llegar a `AZURE_TTS_MONTHLY_CHAR_LIMIT` (450 000) paso directo a Piper. Una respuesta típica gasta unos 150–300 caracteres.
-- **Groq:** Whisper 20 pedidos por minuto y 2 000 al día; `gpt-oss-20b` 30 por minuto y 1 000 al día. La documentación de Groq da los límites por modelo, pero no dice explícitamente si se comparten entre modelos de la misma organización; por eso uso `gpt-oss-20b` para la voz y dejo `gpt-oss-120b` para la retroalimentación. Cada pregunta gasta una transcripción y una respuesta.
-
 ### 🗄️ Tablas nuevas
 
-Al arrancar se crean, si no existen, `tts_monthly_usage` (caracteres de Azure por mes) y `voice_assistant_exchanges` (historial de preguntas y respuestas por usuario e intento, con proveedores y latencia). No tienen endpoint de consulta todavía.
+Al arrancar se crea, si no existe, `voice_assistant_exchanges` (historial de preguntas y respuestas por usuario e intento, con proveedores y latencia). No tiene endpoint de consulta todavía.
 
-### 🐦 Instalar Piper
+### 🎧 Instalar la voz local
+
+faster-whisper se instala con el extra `local-voice` (`pip install -e ".[dev,local-voice]"`). El modelo `small` convertido a CTranslate2 lo descargo una sola vez de https://huggingface.co/Systran/faster-whisper-small (`config.json`, `model.bin`, `tokenizer.json` y `vocabulary.txt`) en `voice-runtime/faster-whisper-small/`, que git ignora. El servicio lo abre sin conexión (`local_files_only`), así que nunca lo descarga solo.
+
+#### 🐦 Piper
 
 Piper va en `IA/voice-runtime/`, que git ignora. Lo descargo solo de las fuentes oficiales:
 
@@ -240,11 +241,15 @@ PIPER_EXECUTABLE=voice-runtime/piper/piper
 PIPER_MODEL=voice-runtime/voices/es_MX-claude-high.onnx
 ```
 
-y le doy permiso de ejecución con `chmod +x voice-runtime/piper/piper`. Para probar solo Piper uso `VOICE_SPEECH_PROVIDERS=piper`.
+y le doy permiso de ejecución con `chmod +x voice-runtime/piper/piper`.
 
 ### ⏱️ Latencia medida
 
-Medí con el servicio real (Groq, Azure y Piper de verdad) desde mi equipo con Windows, contra una copia desechable de la base, con preguntas de 2–3 s:
+Con todo local, en mi equipo de 8 GB sin GPU y VS Code cerrado, cada pregunta tarda entre 21,6 y 25,5 s: faster-whisper 2,5–4 s, RAG 0,6–1 s, `phi4-mini` 16–20 s y Piper 1,7 s. La precarga de los modelos al arrancar tarda unos 10 s.
+
+Las tablas de abajo son de octubre, cuando la voz usaba proveedores en la nube (Groq para transcribir y responder, Azure para la voz). Ya los quité del proyecto; las dejo como referencia de la diferencia de latencia.
+
+Medí con el servicio real desde mi equipo con Windows, contra una copia desechable de la base, con preguntas de 2–3 s:
 
 | Pregunta | Resultado | Voz a texto | RAG | Respuesta | Voz | Total servidor | Total cliente |
 |---|---|---|---|---|---|---|---|
@@ -267,17 +272,17 @@ Después lo medí por la ruta completa, como lo hará Unity: backend local con u
 
 El backend agrega menos de 0,2 s frente a llamar directo al servicio IA; el resto de la diferencia entre el cliente y el servidor es mandar el audio y recibir el WAV en base64. En la segunda y la tercera el filtro de cifras quitó frases: una temperatura que el modelo no sacó del PDF que citó y un tiempo que calculó por su cuenta.
 
-El paso más lento es generar la voz, porque espera el audio completo antes de responder.
+En esas mediciones el paso más lento era generar la voz, porque esperaba el audio completo antes de responder.
 
 ## Alertas proactivas
 
-Durante el tueste el asistente también habla por su cuenta, como un profesor al lado: carga fuera de rango, subida muy rápida o muy lenta, estancamiento, tueste lento o largo, primer crack, desarrollo y riesgo de quemado. Las reglas no corren aquí: armo un paquete por nivel con las reglas como datos, la frase del nivel y su audio ya sintetizado, y Unity lo descarga al empezar el tueste y lo evalúa localmente cada segundo. Así no hay latencia de red, funciona sin WiFi y Azure se gasta una sola vez por frase. El contrato y la especificación del evaluador para Unity están en [docs/unity-proactive-alerts-contract.md](docs/unity-proactive-alerts-contract.md).
+Durante el tueste el asistente también habla por su cuenta, como un profesor al lado: carga fuera de rango, subida muy rápida o muy lenta, estancamiento, tueste lento o largo, primer crack, desarrollo y riesgo de quemado. Las reglas no corren aquí: armo un paquete por nivel con las reglas como datos, la frase del nivel y su audio ya sintetizado, y Unity lo descarga al empezar el tueste y lo evalúa localmente cada segundo. Así no hay latencia de red, funciona sin WiFi y cada frase se sintetiza una sola vez. El contrato y la especificación del evaluador para Unity están en [docs/unity-proactive-alerts-contract.md](docs/unity-proactive-alerts-contract.md).
 
 - 📒 **Catálogo:** `config/proactive_alerts.json`. Cada regla dice de dónde sale cada umbral: *Fuente* (PDFs o tesis), *Parámetro de diseño* (reglas del simulador sin respaldo en los PDFs) o *Propuesto* (valores míos, afinados con el simulador). Se valida al arrancar: señales, operadores, niveles y una frase por nivel.
 - 🔥 **Reglas de quemado:** aviso a 215 °C, segundo crack inminente a 218 °C y techo superado por encima de 220 °C. El estancamiento de Maillard solo cuenta antes del primer crack y el desarrollo avisa con el DTR en 18 % y 22 %.
 - 🎚️ **Niveles:** el backend entrega solo el paquete del nivel del jugador (INTERMEDIATE si no tiene). BEGINNER e INTERMEDIATE reciben las 18 reglas con frases distintas; ADVANCED recibe 13, sin la guía de subida del secado, el aviso de primer crack cercano ni los refuerzos LOW.
 - 📢 **Canal de voz:** una sola voz con prioridades CRITICAL > HIGH > NORMAL > LOW, cola de 5 s, LOW nunca espera y mínimo 8 s entre alertas que no son CRITICAL. Mientras el jugador graba una pregunta solo se muestra el subtítulo.
-- 🔊 **Audio:** se genera al arrancar, en segundo plano, con la misma voz y el mismo `voice-cache/` del asistente. Las 49 frases de los tres niveles gastan 2 986 caracteres de Azure una sola vez, contados en `tts_monthly_usage` (0,7 % del límite mensual). Si una frase no se pudo sintetizar va con audio `null` y se reintenta en el siguiente pedido.
+- 🔊 **Audio:** se genera al arrancar, en segundo plano, con la misma voz y el mismo `voice-cache/` del asistente. Las 49 frases de los tres niveles se sintetizan una sola vez. Si una frase no se pudo sintetizar va con audio `null` y se reintenta en el siguiente pedido.
 - 🏷️ **ETag:** el backend reenvía `If-None-Match` y responde 304 si Unity ya tiene esa versión. Tiempo para sintetizar lo que falte en un pedido: `ALERTS_PACKAGE_TIMEOUT_MILLIS` (20 s), menor que los 30 s de `AI_SERVICE_ALERTS_READ_TIMEOUT_MILLIS` en el backend.
 
 | Método | Ruta | Uso |
@@ -322,17 +327,19 @@ Cada sesión tiene una nota final que combina las reglas del simulador con una c
 
 - 📝 **Rúbrica:** `config/roast_rubric.json`, en estado *DRAFT*. Tiene cuatro criterios: gas en el secado, subida hasta el primer crack, gas después del primer crack y reacción a las alertas. Cada uno dice de dónde sale: *Fuente*, *Inferencia* o *Parámetro de diseño*. Con los PDFs nuevos, el criterio del gas después del primer crack pasó de inferencia a fuente: Münchow et al. (2020) dice que el tueste necesita menos energía al final, cuando se vuelve exotérmico. Lo complementa el calor que genera el grano según Bustos-Vanegas et al. (2025). Si el jugador descarga menos de 30 s después del primer crack, el criterio solo se califica si ya había bajado el gas. Las fuentes y los umbrales se cambian en ese archivo sin tocar código.
 - 🧮 **Quién calcula qué:** el código mide los hechos sobre la traza (porcentaje en la franja, demoras de corrección, estancamientos, minuto del primer crack, bajada del gas, reacción a cada alerta). El modelo solo elige un nivel de 0 a 3 por criterio y escribe una justificación corta, con un esquema JSON estricto. La nota de la rúbrica la calculo yo: `100 × suma de niveles / (3 × criterios que aplican)`. Los criterios que no aplican quedan fuera del denominador.
-- 🧠 **Modelo:** Groq `openai/gpt-oss-120b`, temperatura 0, semilla fija y razonamiento `low` (`EVALUATION_GROQ_*`). No uso respaldo con Ollama: otro modelo podría darle otra nota a la misma sesión. Si Groq no responde, el backend reintenta con espera creciente y, al final, deja la nota de las reglas.
+- 🧠 **Modelo:** con `EVALUATION_PROVIDER=ollama` califica `OLLAMA_MODEL` con temperatura 0 y semilla fija (`EVALUATION_OLLAMA_*`); no hay respaldo con otro modelo, porque podría darle otra nota a la misma sesión. Por defecto está en `none`: la ruta `/api/v1/evaluation` no existe, el backend recibe 404, marca la calificación como no disponible sin reintentar y vale la nota de las reglas. Si el modelo no responde (503), el backend reintenta con espera creciente y, al final, deja la nota de las reglas.
 - 🤖 **Modo automático:** no se califica (`NOT_APPLICABLE`), porque el gas no lo maneja el jugador. Esas sesiones no entran al ranking.
 - 📈 **Traza:** el contrato de lo que Unity debe enviar está en [docs/unity-roast-trace-contract.md](docs/unity-roast-trace-contract.md).
 
-### ✅ Validación con Groq
+### ✅ Validación de la rúbrica
 
-`scripts/evaluation_validation.py` corre la rúbrica con Groq real sobre los casos de `eval/evaluation/cases.json`. Son 19 trazas con el nivel que le corresponde a cada criterio, que fijé leyendo la rúbrica y no las respuestas del modelo. Mide el acuerdo con el nivel esperado y la repetibilidad corriendo cada caso varias veces:
+`scripts/evaluation_validation.py` corre la rúbrica con el modelo configurado (`EVALUATION_PROVIDER=ollama`) sobre los casos de `eval/evaluation/cases.json`. Son 19 trazas con el nivel que le corresponde a cada criterio, que fijé leyendo la rúbrica y no las respuestas del modelo. Mide el acuerdo con el nivel esperado y la repetibilidad corriendo cada caso varias veces:
 
 ```bash
-.venv/Scripts/python scripts/evaluation_validation.py --runs 5 --pause 8
+.venv/Scripts/python scripts/evaluation_validation.py --runs 5
 ```
+
+Las validaciones de esta sección son de octubre y las corrí con Groq `openai/gpt-oss-120b`, que ya quité del proyecto. Sus resultados quedan en `eval/results/` como referencia para comparar el modelo local.
 
 Resultado con la rúbrica `draft-2026-10-29` y 5 corridas por caso (`eval/results/evaluation-draft-2026-10-29.json`):
 
@@ -353,10 +360,10 @@ En la web salían justificaciones como "No estuviste en la franja (inBandPercent
 
 Además, antes de guardar reviso cada justificación en el servicio (`app/evaluation/justification_guard.py`). Si trae algo interno, la limpio. Si no se puede limpiar, le pido al modelo una sola vez que la reescriba con el nivel fijo, y si sigue mal uso un texto de respaldo por criterio y nivel que está en `config/roast_rubric.json`. El nivel y la nota nunca cambian por esto. Las sesiones que ya estaban guardadas conservan su justificación.
 
-Como esta vez solo cambió la redacción, corrí una sola vuelta de los 18 casos. La repetibilidad de 5 corridas es la que medí arriba con `draft-2026-10-29`. El script ahora guarda el resultado después de cada caso, muestra el avance y se detiene si Groq se queda sin cuota diaria:
+Como esta vez solo cambió la redacción, corrí una sola vuelta de los 18 casos. La repetibilidad de 5 corridas es la que medí arriba con `draft-2026-10-29`. El script guarda el resultado después de cada caso y muestra el avance:
 
 ```bash
-.venv/Scripts/python scripts/evaluation_validation.py --runs 1 --pause 8
+.venv/Scripts/python scripts/evaluation_validation.py --runs 1
 ```
 
 Resultado de la primera corrida con esta versión:
@@ -367,7 +374,7 @@ Resultado de la primera corrida con esta versión:
 | Acuerdo exacto | 100 % (51 de 51) |
 | Justificaciones con nombres internos | 0 |
 | De dónde salió cada justificación | 46 del modelo, 3 reescritas, 2 de respaldo |
-| Tokens de Groq | 42.428 en 22 llamadas |
+| Tokens del modelo | 42.428 en 22 llamadas |
 
 Tres justificaciones reales de esa corrida:
 
@@ -375,7 +382,7 @@ Tres justificaciones reales de esa corrida:
 - Subida hasta el primer crack, nivel 1: "El primer crack llegó a los 14 min, fuera de la ventana de 8‑12 min, aunque la temperatura no se estancó."
 - Gas después del primer crack, nivel 1: "Bajaste el gas 5 puntos, pero lo hiciste 1 min 50 s después del primer crack."
 
-Después de esa corrida ajusté dos detalles de la redacción. En `gas_small_drop` una justificación decía "no fue suficiente para el nivel más alto", así que ahora también bloqueo "para el nivel", "el nivel más alto" y "el nivel más bajo". En el secado de `first_crack_very_late` otra mencionaba correcciones del gas que no hubo, así que agregué al prompt que solo cuente lo que está en los hechos. Comprobé esos dos casos con Groq: los niveles quedaron iguales (1 y 2), y las justificaciones ya no hablan de niveles ni inventan correcciones. Por ejemplo: "Bajaste el gas poco después del primer crack, aunque solo en 2 puntos, y evitaste que la temperatura alcanzara los 215 °C."
+Después de esa corrida ajusté dos detalles de la redacción. En `gas_small_drop` una justificación decía "no fue suficiente para el nivel más alto", así que ahora también bloqueo "para el nivel", "el nivel más alto" y "el nivel más bajo". En el secado de `first_crack_very_late` otra mencionaba correcciones del gas que no hubo, así que agregué al prompt que solo cuente lo que está en los hechos. Comprobé esos dos casos con el mismo modelo: los niveles quedaron iguales (1 y 2), y las justificaciones ya no hablan de niveles ni inventan correcciones. Por ejemplo: "Bajaste el gas poco después del primer crack, aunque solo en 2 puntos, y evitaste que la temperatura alcanzara los 215 °C."
 
 #### Validación con la física recalibrada
 
@@ -388,13 +395,13 @@ Recalibré el simulador con los tuestes del experto, así que reconstruí los ca
 | Criterios aplicados y estado (AUTO) | Sin diferencias |
 | Justificaciones con nombres internos | 0 |
 | De dónde salió cada justificación | 50 del modelo, 2 reescritas, 3 de respaldo |
-| Tokens de Groq | 47.942 en 25 llamadas, contando 2 de la prueba de la retroalimentación |
+| Tokens del modelo | 47.942 en 25 llamadas, contando 2 de la prueba de la retroalimentación |
 
 El caso del tueste lento quedó con 3 en el secado, 2 en la subida hasta el primer crack (12 min 30 s), 3 en el gas después del crack y 3 en la reacción a las alertas.
 
 #### Prueba de los consejos con la guía nueva
 
-Después probé con Groq que la retroalimentación y el asistente de voz aconsejen lo mismo que la guía de la web:
+Después probé con el mismo modelo que la retroalimentación y el asistente de voz aconsejen lo mismo que la guía de la web:
 
 | Caso | Respuesta |
 |---|---|
@@ -407,7 +414,7 @@ Después probé con Groq que la retroalimentación y el asistente de voz aconsej
 
 En el borde de la regla, con la subida justo en 16 °C por minuto, el asistente pidió bajar a 40 %, aunque la guía lo pide solo si sube más de 16.
 
-Los tests de `tests/test_evaluation_validation.py` revisan sin Groq que cada caso aplique exactamente los criterios que espera y que los casos cubran todos los niveles.
+Los tests de `tests/test_evaluation_validation.py` revisan sin llamar al modelo que cada caso aplique exactamente los criterios que espera y que los casos cubran todos los niveles.
 
 ## 🖥️ Servidor Ubuntu
 
@@ -423,7 +430,7 @@ Los tests de `tests/test_evaluation_validation.py` revisan sin Groq que cada cas
 .venv/Scripts/python -m pytest -q
 ```
 
-Corren sin base de datos, sin Ollama y sin Groq (las llamadas HTTP son simuladas). En el CI los corre el job `ai-tests`. Los tests del prompt y de la consulta al RAG comparan byte a byte contra salidas grabadas en `tests/snapshots/` con el código original en Java, para asegurar que la migración no cambió lo que se le envía al modelo.
+Corren sin base de datos, sin Ollama, sin faster-whisper y sin Piper (las llamadas y los modelos son simulados). En el CI los corre el job `ai-tests`. Los tests del prompt y de la consulta al RAG comparan byte a byte contra salidas grabadas en `tests/snapshots/` con el código original en Java, para asegurar que la migración no cambió lo que se le envía al modelo.
 
 Los tests de `tests/integration/` usan un PostgreSQL real y solo corren si defino `AI_TEST_DB_URL` con una base desechable (el nombre debe terminar en `_test` o `_e2e`; se niegan a correr contra otra):
 

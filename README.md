@@ -115,19 +115,19 @@ Queda en `http://localhost:3000`. Más detalles en `toasted_vr_frontend/README.m
 
 ### 🤖 Servicio IA (`IA/`)
 
-Genera la retroalimentación al terminar un tueste, responde el asistente de voz y hace el RAG sobre los PDFs de `IA/rag-docs/`. La retroalimentación la redacta Groq (`openai/gpt-oss-120b`) y, si Groq falla o se queda sin cuota, Ollama local (`phi4-mini`).
+Genera la retroalimentación al terminar un tueste, responde el asistente de voz y hace el RAG sobre los PDFs de `IA/rag-docs/`. Todo corre local, sin enviar datos a Internet: Ollama (`phi4-mini` y `nomic-embed-text`) para la retroalimentación, el RAG y las respuestas, faster-whisper para la voz a texto y Piper para el texto a voz.
 
 1. Instalo Ollama desde [https://ollama.com](https://ollama.com) y descargo los modelos:
    ```bash
    ollama pull nomic-embed-text
    ollama pull phi4-mini
    ```
-2. Creo una llave en [https://console.groq.com](https://console.groq.com) y la pongo como `GROQ_API_KEY` en `IA/.env` (ese archivo nunca se sube).
+2. Instalo el modelo de faster-whisper y Piper en `IA/voice-runtime/` como explica `IA/README.md`.
 3. Levanto el servicio siguiendo `IA/README.md` (Python 3.12, entorno virtual en `IA/.venv` y `python -m app` desde `IA/`).
 
 El backend lo encuentra con `AI_SERVICE_BASE_URL` (backend en el host) o `DOCKER_AI_SERVICE_BASE_URL` (backend en Docker) en el `.env` de la raíz.
 
-💡 Es opcional: si el servicio IA no está corriendo, o ni Groq ni Ollama responden, el resto de la aplicación funciona igual y en lugar de la retroalimentación aparece el mensaje "Retroalimentación no disponible por ahora".
+💡 Es opcional: si el servicio IA no está corriendo, o Ollama no responde, el resto de la aplicación funciona igual y en lugar de la retroalimentación aparece el mensaje "Retroalimentación no disponible por ahora".
 
 ### 🔥 Simulador de tueste para Unity (`roast-simulator/`)
 
@@ -154,7 +154,7 @@ Cada `.env` tiene su `.env.example` con todos los nombres; los `.env` reales nun
 |---|---|
 | `.env` (raíz) | Docker Compose y el backend: puertos que publica Docker, base de datos (`POSTGRES_*`, `DB_*`), JWT, códigos de Unity, correo, reglas del tueste, URLs del servicio IA y del simulador, administrador inicial, `REACT_APP_API_BASE_URL` del frontend en Docker y límites del simulador en Docker. |
 | `toasted_vr_frontend/.env` | Solo para `npm start` en el host: `REACT_APP_API_BASE_URL`, `REACT_APP_EVALUATION_POLL_INTERVAL_MS`, `REACT_APP_EVALUATION_POLL_MAX_ATTEMPTS`. |
-| `IA/.env` | Base de datos, Groq, Ollama, RAG, voz y evaluación. |
+| `IA/.env` | Base de datos, Ollama, RAG, voz y evaluación. |
 | `roast-simulator/.env` | Solo para `npm start` en el host: `SIMULATOR_HOST`, `SIMULATOR_PORT`, `SIMULATION_IDLE_TIMEOUT_SECONDS`, `SIMULATION_MAX_STORED_TICKS`, `SIMULATOR_MAX_BODY_BYTES`. |
 
 ---
@@ -166,7 +166,7 @@ Trabajo cada cambio en su propia rama y lo integro a `main` solo por Pull Reques
 - ☕ `backend-tests`: los tests de `Toasted_VR` con Java 17 y Maven (`./mvnw -B test`). Usan el perfil `test` (H2 en memoria, correo deshabilitado y servicio IA simulado), así que no necesitan PostgreSQL, el servicio IA ni SMTP.
 - ⚛️ `frontend-tests`: en `toasted_vr_frontend` con Node 20 corre `npm ci`, los tests con `CI=true` y `npm run build`.
 - 🔥 `simulator-tests`: los tests de `roast-simulator` con Node 24 (`npm test`). No tienen dependencias: importan el dominio de la web directamente.
-- 🤖 `ai-tests`: los tests del servicio `IA/` con Python 3.12 y pytest. No necesitan PostgreSQL, Ollama ni Groq.
+- 🤖 `ai-tests`: los tests del servicio `IA/` con Python 3.12 y pytest. No necesitan PostgreSQL ni Ollama.
 
 ✅ Solo fusiono un PR cuando los checks están en verde. Antes de abrirlo corro lo mismo localmente:
 

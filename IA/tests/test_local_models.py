@@ -50,11 +50,7 @@ def test_a_failed_preload_never_stops_the_service():
     preloader(lambda request: httpx.Response(500), whisper).preload()
 
 
-def test_preloads_only_the_local_models_that_are_configured():
-    remote = build_services(Settings(_env_file=None, feedback_providers="groq", voice_answer_provider="groq",
-                                     evaluation_provider="groq", voice_transcription_providers="groq")).preloader
-    local = build_services(Settings(_env_file=None, voice_answer_provider="ollama",
-                                    voice_transcription_providers="faster-whisper")).preloader
+def test_preloads_the_ollama_model_and_faster_whisper():
+    preloader = build_services(Settings(_env_file=None)).preloader
 
-    assert remote.ollama is None and remote.whisper is None
-    assert local.ollama.model == "phi4-mini" and local.whisper is not None
+    assert preloader.ollama.model == "phi4-mini" and preloader.whisper.name == "faster-whisper"

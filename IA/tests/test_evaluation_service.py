@@ -65,7 +65,7 @@ def test_grades_only_the_applicable_criteria_and_lists_the_rest():
     assert response.not_applicable == [CriterionId.ALERT_REACTION]
 
 
-def test_auto_mode_is_not_applicable_without_calling_groq():
+def test_auto_mode_is_not_applicable_without_calling_the_model():
     grader = FakeGrader()
 
     response = evaluate(grader, operation_mode=OperationMode.AUTO)
@@ -75,7 +75,7 @@ def test_auto_mode_is_not_applicable_without_calling_groq():
     assert grader.prompts == []
 
 
-def test_a_groq_failure_reaches_the_caller():
+def test_a_model_failure_reaches_the_caller():
     with pytest.raises(GradingUnavailable):
         evaluate(FakeGrader(error=GradingUnavailable("down")))
 

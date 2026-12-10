@@ -27,7 +27,7 @@ public class AiEvaluationClient {
 
     /**
      * Lanza AiEvaluationRejectedException si el servicio IA rechaza la traza y
-     * AiServiceUnavailableException si no responde o Groq falla (vale la pena reintentar).
+     * AiServiceUnavailableException si no responde o el modelo falla (vale la pena reintentar).
      */
     @SuppressWarnings("null")
     public AiEvaluationReply evaluate(String traceJson) {

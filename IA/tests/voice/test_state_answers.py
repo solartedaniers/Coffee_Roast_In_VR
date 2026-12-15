@@ -103,3 +103,28 @@ def test_rejects_an_intent_without_triggers(tmp_path):
 
     with pytest.raises(ValueError):
         StateQuestions.from_file(path)
+
+
+def test_measures_right_answers_misses_and_wrong_answers(tmp_path):
+    from app.voice.state_evaluation import load_state_cases, measure
+
+    questions = tmp_path / "questions.json"
+    questions.write_text(json.dumps({"cases": [
+        {"id": "a", "question": "¿cuánto llevo?"}, {"id": "b", "question": "¿a cuánto está el grano?"},
+        {"id": "c", "question": "¿ya le bajo al gas?"}, {"id": "d", "question": "¿cuánto falta?"},
+    ]}), encoding="utf-8")
+    cases = tmp_path / "state.json"
+    cases.write_text(json.dumps({
+        "otherQuestionsState": "late", "states": {"late": DEVELOPMENT.model_dump(by_alias=True)},
+        "cases": [
+            {"question": "a", "state": "late", "expected": "answer", "intent": "elapsed",
+             "text": "Llevas 10 minutos y 24 segundos."},
+            {"question": "b", "state": "late", "expected": "answer", "intent": "bean_temperature",
+             "text": "El grano está a 999 °C."},
+            {"question": "c", "state": "late", "expected": "answer", "intent": "gas", "text": "x"},
+        ]}), encoding="utf-8")
+
+    report = measure(load_state_cases(cases, questions), ANALYZER, responder())
+
+    assert (report["stateQuestions"], report["answeredCorrectly"], report["passedToModel"]) == (3, 1, 1)
+    assert (report["shouldGoToModel"], report["wentToModel"], report["wrongAnswers"]) == (1, 0, 2)

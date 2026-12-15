@@ -274,6 +274,35 @@ El backend agrega menos de 0,2 s frente a llamar directo al servicio IA; el rest
 
 En esas mediciones el paso más lento era generar la voz, porque esperaba el audio completo antes de responder.
 
+### 🔍 Análisis de la pregunta (modo sombra)
+
+Después de transcribir, el asistente puede analizar la pregunta: temas del tueste (gas, primer crack, temperatura, fase…), cifras con su unidad y si se refiere a la respuesta anterior ("¿y eso es mucho?"). Por ahora corre en **modo sombra**: el resultado solo va al log con su tiempo, y la respuesta no cambia aunque el análisis falle. Con `QUESTION_ANALYZER=none`, que es el valor por defecto, no se analiza nada.
+
+- 🧩 **Dos estrategias intercambiables** por configuración (`QUESTION_ANALYZER=spacy|nltk`):
+  - spaCy (`es_core_news_sm`) saca lemas: "bajo" → "bajar".
+  - NLTK (Punkt, stopwords y Snowball) saca raíces: "bajarle" → "baj".
+  - El vocabulario está en `config/question_vocabulary.json` y se normaliza igual que la pregunta.
+- 📦 **Instalación:** solo en el entorno de la IA, con `pip install -e ".[nlp]"`, `python -m spacy download es_core_news_sm` y los datos `punkt_tab` y `stopwords` de NLTK, que dejo en `.venv/nltk_data`. Si faltan, el análisis solo deja de registrarse.
+- 🧪 **Medición:** `scripts/question_analysis_report.py` compara los dos contra `eval/voice/analysis_cases.json`. Son 54 preguntas escritas como las diría un estudiante en voz alta ("¿ya le bajo al gas?", "cuanto le falta pal crack", "¿y eso es mucho?"), incluidas 6 que no son del tueste y 5 sobre la fase y el estado. Las etiqueté a mano por lo que quiere decir el estudiante, no por las palabras del vocabulario. El resultado queda en `eval/results/question-analysis.json`.
+
+Primera medición, con la lista y el vocabulario cerrados antes de correrla y sin ajustes después:
+
+| Analizador | Precisión de temas | Recall de temas | Temas exactos | Dentro o fuera del tueste | Seguimiento | Cifras | p50 | p95 |
+|---|---|---|---|---|---|---|---|---|
+| spaCy | 94,7 % | 62,1 % | 61,1 % | 77,8 % | 88,9 % | 100 % | 4,6 ms | 6,4 ms |
+| NLTK | 93,8 % | 77,6 % | 70,4 % | 87,0 % | 90,7 % | 100 % | 0,9 ms | 1,2 ms |
+
+- **Lo que hacen bien los dos:**
+  - Ninguna de las 6 preguntas que no son del tueste se tomó como del tueste.
+  - Las cifras con y sin unidad salieron bien en todos los casos.
+  - Cuando encuentran un tema casi siempre es correcto: la precisión pasa del 93 %.
+- **Dónde fallan:**
+  - **Temas que no se dicen:** "entonces ¿le bajo o no?" (gas) y "¿y si lo dejo hasta 215?" (temperatura). Ninguno de los dos los puede sacar solo con las palabras.
+  - **Verbos que spaCy etiqueta mal:** "saco", "cargo" y "descargo" quedan como sustantivos y no llegan al lema del vocabulario. Por eso spaCy pierde más recall que NLTK, que corta la raíz sin importar la categoría.
+  - **Seguimiento:** las trampas a propósito ("¿qué es eso del desarrollo?", "¿ese olor a pan es normal?") se marcaron como seguimiento, porque basta con ver "eso" o "ese" en la frase. No hubo ningún seguimiento real sin detectar.
+  - **Fase y estado:** de las 5 preguntas, los dos reconocieron solo "¿en qué fase voy?" y "¿cómo voy?". "¿cuánto llevo?", "¿a cuánto está el grano?" y "¿ya pasé el secado?" no dicen ninguna palabra del vocabulario de su tema.
+- **Tiempo:** los dos tardan pocos milisegundos por pregunta, nada frente a los 16–20 s del modelo.
+
 ## Alertas proactivas
 
 Durante el tueste el asistente también habla por su cuenta, como un profesor al lado: carga fuera de rango, subida muy rápida o muy lenta, estancamiento, tueste lento o largo, primer crack, desarrollo y riesgo de quemado. Las reglas no corren aquí: armo un paquete por nivel con las reglas como datos, la frase del nivel y su audio ya sintetizado, y Unity lo descarga al empezar el tueste y lo evalúa localmente cada segundo. Así no hay latencia de red, funciona sin WiFi y cada frase se sintetiza una sola vez. El contrato y la especificación del evaluador para Unity están en [docs/unity-proactive-alerts-contract.md](docs/unity-proactive-alerts-contract.md).

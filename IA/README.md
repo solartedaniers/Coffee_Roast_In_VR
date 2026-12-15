@@ -407,14 +407,14 @@ También agregué el aviso de tueste lento: a los 9 min, si la sonda sigue bajo 
 Cada sesión tiene una nota final que combina las reglas del simulador con una calificación de las decisiones del jugador: `0.7 × qualityScore + 0.3 × nota de la rúbrica`, con un tope de 50 si el resultado tiene un defecto (crudo, quemado u horneado). Los pesos, el tope y los rangos de la calificación (Excelente 85, Bueno 70, Regular 50) están en `app.roast-evaluation` del backend.
 
 - 📝 **Rúbrica:** `config/roast_rubric.json`, en estado *DRAFT*. Tiene cuatro criterios: gas en el secado, subida hasta el primer crack, gas después del primer crack y reacción a las alertas. Cada uno dice de dónde sale: *Fuente*, *Inferencia* o *Parámetro de diseño*. Con los PDFs nuevos, el criterio del gas después del primer crack pasó de inferencia a fuente: Münchow et al. (2020) dice que el tueste necesita menos energía al final, cuando se vuelve exotérmico. Lo complementa el calor que genera el grano según Bustos-Vanegas et al. (2025). Si el jugador descarga menos de 30 s después del primer crack, el criterio solo se califica si ya había bajado el gas. Las fuentes y los umbrales se cambian en ese archivo sin tocar código.
-- 🧮 **Quién calcula qué:** el código mide los hechos sobre la traza (porcentaje en la franja, demoras de corrección, estancamientos, minuto del primer crack, bajada del gas, reacción a cada alerta). El modelo solo elige un nivel de 0 a 3 por criterio y escribe una justificación corta, con un esquema JSON estricto. La nota de la rúbrica la calculo yo: `100 × suma de niveles / (3 × criterios que aplican)`. Los criterios que no aplican quedan fuera del denominador.
-- 🧠 **Modelo:** con `EVALUATION_PROVIDER=ollama` califica `OLLAMA_MODEL` con temperatura 0 y semilla fija (`EVALUATION_OLLAMA_*`); no hay respaldo con otro modelo, porque podría darle otra nota a la misma sesión. Por defecto está en `none`: la ruta `/api/v1/evaluation` no existe, el backend recibe 404, marca la calificación como no disponible sin reintentar y vale la nota de las reglas. Si el modelo no responde (503), el backend reintenta con espera creciente y, al final, deja la nota de las reglas.
+- 🧮 **Quién calcula qué:** el código mide los hechos sobre la traza (porcentaje en la franja, demoras de corrección, estancamientos, minuto del primer crack, bajada del gas, reacción a cada alerta). **El nivel de 0 a 3 de cada criterio lo deciden reglas**, con la tabla `levelRules` de `config/roast_rubric.json`. **La IA (phi4-mini) no decide ningún nivel:** solo redacta para el jugador la justificación del nivel que ya decidieron las reglas. La nota de la rúbrica la calculo yo: `100 × suma de niveles / (3 × criterios que aplican)`. Los criterios que no aplican quedan fuera del denominador.
+- 🧠 **Modelo:** con `EVALUATION_PROVIDER=ollama`, `OLLAMA_MODEL` redacta las justificaciones en una sola llamada, con temperatura 0 y semilla fija (`EVALUATION_OLLAMA_*`). Si no responde a tiempo o su texto no sirve, el jugador ve la justificación de respaldo de la rúbrica para ese nivel; la nota no cambia y la ruta siempre responde. Por defecto está en `none`: la ruta `/api/v1/evaluation` no existe, el backend recibe 404, marca la calificación como no disponible sin reintentar y vale la nota de las reglas.
 - 🤖 **Modo automático:** no se califica (`NOT_APPLICABLE`), porque el gas no lo maneja el jugador. Esas sesiones no entran al ranking.
 - 📈 **Traza:** el contrato de lo que Unity debe enviar está en [docs/unity-roast-trace-contract.md](docs/unity-roast-trace-contract.md).
 
 ### ✅ Validación de la rúbrica
 
-`scripts/evaluation_validation.py` corre la rúbrica con el modelo configurado (`EVALUATION_PROVIDER=ollama`) sobre los casos de `eval/evaluation/cases.json`. Son 19 trazas con el nivel que le corresponde a cada criterio, que fijé leyendo la rúbrica y no las respuestas del modelo. Mide el acuerdo con el nivel esperado y la repetibilidad corriendo cada caso varias veces:
+`scripts/evaluation_validation.py` corre la rúbrica (`EVALUATION_PROVIDER=ollama`) sobre los casos de `eval/evaluation/cases.json`. Son 19 trazas con el nivel que le corresponde a cada criterio, que fijé leyendo la rúbrica y no las respuestas del modelo. Mide el acuerdo con el nivel esperado y la repetibilidad corriendo cada caso varias veces:
 
 ```bash
 .venv/Scripts/python scripts/evaluation_validation.py --runs 5
@@ -496,6 +496,60 @@ Después probé con el mismo modelo que la retroalimentación y el asistente de 
 En el borde de la regla, con la subida justo en 16 °C por minuto, el asistente pidió bajar a 40 %, aunque la guía lo pide solo si sube más de 16.
 
 Los tests de `tests/test_evaluation_validation.py` revisan sin llamar al modelo que cada caso aplique exactamente los criterios que espera y que los casos cubran todos los niveles.
+
+### ⚖️ Rúbrica con niveles por reglas (diciembre)
+
+Con phi4-mini decidiendo el nivel, la rúbrica no servía en este equipo: en la prueba del 8 de diciembre dio 1 de 3 niveles exactos y tardó entre 37 y 56 s. Por eso separé las dos tareas:
+
+| Tarea | Quién la hace |
+|---|---|
+| Medir los hechos en la traza | Código (`DecisionFactsExtractor`) |
+| Decidir el nivel de 0 a 3 de cada criterio | **Reglas** (`levelRules` en `config/roast_rubric.json`, `LevelRules`) |
+| Calcular la nota de la rúbrica | Código |
+| Redactar la justificación que lee el jugador | **IA (phi4-mini)**, con el nivel ya decidido |
+| Justificación si la IA no responde en 30 s o su texto no sirve | Texto de respaldo de la rúbrica |
+
+Cada nivel de `levelRules` es una lista de alternativas; basta que se cumpla una, y cada alternativa exige todas sus condiciones. Una condición compara un hecho con un parámetro de la rúbrica (`{"fact": "reactedPercent", "op": "lt", "param": "alertReactedLow"}`), así que no hay ningún umbral en el código. Los niveles se revisan de peor a mejor y gana el primero que se cumple, siguiendo la regla de la rúbrica "si queda entre dos niveles, elige el más bajo". Escribí las reglas solo a partir de los textos de los niveles, sin mirar los niveles esperados de `cases.json`, con tres decisiones:
+
+- Un solo movimiento del gas en la dirección equivocada en el secado da 0, como dice el texto del nivel 0.
+- "La mayor parte del secado fuera de la franja" es menos del 60 % en la franja (`dryingInBandLow`).
+- Si el jugador bajó el gas a tiempo después del primer crack pero el grano igual llegó a 215 °C, le corresponde 2.
+
+La versión de la rúbrica pasó a `rules-2026-12-15`, para que el backend distinga estas calificaciones de las de octubre. El contrato con el backend y la nota combinada 70/30 no cambian.
+
+Medí una sola vez, con los mismos 19 casos y 55 niveles, 3 corridas por caso, VS Code cerrado y phi4-mini ya cargado (`eval/results/evaluation-rules-2026-12-15.json`):
+
+```bash
+EVALUATION_PROVIDER=ollama .venv/Scripts/python scripts/evaluation_validation.py --runs 3 --output eval/results/evaluation-rules-2026-12-15.json
+```
+
+| Medida | Groq, octubre (la IA decide el nivel) | Reglas + phi4-mini, diciembre |
+|---|---|---|
+| Niveles calificados | 55 (1 corrida) | 165 (55 × 3 corridas) |
+| Acuerdo exacto | 100 % | 96,4 % |
+| Acuerdo a ±1 nivel | 100 % | 98,2 % |
+| Criterios con el mismo nivel en todas las corridas | 100 % | 100 % |
+| Gas en el secado (exacto) | 100 % | 88,9 % (48 de 54) |
+| Subida hasta el primer crack (exacto) | 100 % | 100 % |
+| Gas después del primer crack (exacto) | 100 % | 100 % |
+| Reacción a las alertas (exacto) | 100 % | 100 % |
+| Justificaciones con nombres internos | 0 | 0 |
+| De dónde salió la justificación | 50 del modelo, 2 reescritas, 3 de respaldo | 78 de phi4-mini, 87 de respaldo |
+| Tiempo por calificación (p50 / p95 / máximo) | — | 27,4 / 31,9 / 33,8 s |
+| Calificaciones de más de 40 s (límite del backend) | — | 0 de 57 |
+
+La estabilidad del nivel sale 100 % por construcción, porque las reglas siempre dan lo mismo para la misma traza. Lo que varía entre corridas es el texto y el tiempo.
+
+Los dos desacuerdos son del gas en el secado y vienen del orden de peor a mejor:
+
+| Caso | Hechos | Esperado | Reglas |
+|---|---|---|---|
+| `drying_fast_quick_fix` | Secado muy rápido todo el tiempo (0 % en la franja), corregido bajando el gas a los 10 s | 3 | 1 (las 3 corridas) |
+| `drying_fast_slow_fix` | Igual, pero corregido a los 45 s | 2 | 1 (las 3 corridas) |
+
+El texto del nivel 3 dice "en la franja al menos el 80 % del secado, **o** cada vez que se salió el jugador corrigió el gas en 20 s o menos", y el nivel 2 tiene un "o" parecido con correcciones de hasta 60 s. Con 0 % en la franja, las reglas se detienen antes en el nivel 1 ("menos del 60 % en la franja, pero hubo al menos una corrección"), sin llegar a la alternativa de la corrección rápida. Los textos de la rúbrica no dicen cuál de las dos condiciones pesa más; el modelo de octubre le dio prioridad a la corrección. No cambié las reglas después de medir.
+
+Sobre el tiempo: las 54 calificaciones que llamaron al modelo tardaron entre 12,4 y 33,8 s, siempre por debajo de los 40 s que espera el backend (las otras 3 son del caso en modo automático, que no llama al modelo y tarda 0 s). En 87 de las 165 justificaciones (53 %) phi4-mini no alcanzó a responder dentro de los 30 s de `EVALUATION_OLLAMA_READ_TIMEOUT_MILLIS` y el jugador vio el texto de respaldo; el nivel y la nota fueron los mismos.
 
 ## 🖥️ Servidor Ubuntu
 

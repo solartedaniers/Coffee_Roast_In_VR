@@ -11,7 +11,8 @@
     "drying": ["secado", "secar", "amarillo", "verde", "humedad", "agua"],
     "roast_level": ["tueste", "tostar", "tostado", "punto", "claro", "oscuro", "color"],
     "defects": ["quemado", "quemar", "humo", "segundo crack", "crudo", "horneado", "hornear", "chamuscado"],
-    "maillard": ["maillard", "reacción", "aroma", "olor", "caramelización"]
+    "maillard": ["maillard", "reacción", "aroma", "olor", "caramelización"],
+    "roast_phase": ["fase", "etapa", "estado", "en qué parte", "cómo voy", "voy bien"]
   },
   "followupStarters": ["y", "entonces", "pero", "o sea", "osea"],
   "followupReferences": ["eso", "esto", "aquello", "así"],

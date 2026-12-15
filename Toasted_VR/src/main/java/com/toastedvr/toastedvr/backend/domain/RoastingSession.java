@@ -114,5 +114,13 @@ public class RoastingSession {
     public Boolean isFirstCrackReached() { return firstCrackReached; }
     public Integer getDevelopmentTimeSeconds() { return developmentTimeSeconds; }
     public KnowledgeLevel getKnowledgeLevel() { return knowledgeLevel; }
+
+    /**
+     * Nivel con el que se jugó la sesión; las sesiones viejas usan el nivel actual del usuario.
+     * Puede ser null si el usuario nunca eligió uno: el servicio IA aplica su nivel por defecto.
+     */
+    public KnowledgeLevel feedbackKnowledgeLevel() {
+        return knowledgeLevel != null ? knowledgeLevel : user.getKnowledgeLevel();
+    }
     public LocalDateTime getCreatedAt() { return createdAt; }
 }

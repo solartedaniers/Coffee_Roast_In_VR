@@ -31,6 +31,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -135,6 +136,17 @@ class RoastingSessionLevelIntegrationTests {
         requestFeedback(legacy.getId());
 
         verify(aiFeedbackClient).generateFeedback(any(RoastingSession.class), eq(KnowledgeLevel.INTERMEDIATE));
+    }
+
+    @Test
+    void shouldGenerateFeedbackWithoutLevelWhenTheUserHasNeverChosenOne() throws Exception {
+        player.updateKnowledgeLevel(null);
+        userRepository.save(Objects.requireNonNull(player));
+        Long sessionId = requireId(save(validPayload()));
+
+        requestFeedback(sessionId);
+
+        verify(aiFeedbackClient).generateFeedback(any(RoastingSession.class), isNull());
     }
 
     private JsonNode save(Map<String, Object> payload) throws Exception {

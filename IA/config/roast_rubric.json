@@ -99,6 +99,20 @@
         "2": "Durante el secado la temperatura subió a buen ritmo buena parte del tiempo, pero corregiste el gas con algo de demora.",
         "1": "Durante el secado la temperatura subió fuera del ritmo recomendado casi todo el tiempo, aunque corregiste el gas al menos una vez.",
         "0": "Durante el secado la temperatura subió fuera del ritmo recomendado y no corregiste el gas, o lo moviste al lado contrario."
+      },
+      "levelRules": {
+        "0": [
+          [{"fact": "wrongDirectionChanges", "op": "gt", "value": 0}],
+          [{"fact": "inBandPercent", "op": "lt", "param": "dryingInBandLow"}, {"fact": "correctedEpisodes", "op": "eq", "value": 0}]
+        ],
+        "1": [
+          [{"fact": "inBandPercent", "op": "lt", "param": "dryingInBandLow"}]
+        ],
+        "2": [
+          [{"fact": "inBandPercent", "op": "lt", "param": "dryingInBandHigh"}, {"fact": "uncorrectedEpisodes", "op": "gt", "value": 0}],
+          [{"fact": "inBandPercent", "op": "lt", "param": "dryingInBandHigh"}, {"fact": "slowestCorrectionSeconds", "op": "gt", "param": "dryingQuickCorrectionSeconds"}]
+        ],
+        "3": []
       }
     },
     {
@@ -118,6 +132,21 @@
         "2": "La temperatura se quedó quieta un rato corto, o el primer crack llegó un poco antes o después de los {firstCrackMinMinutes} a {firstCrackMaxMinutes} minutos.",
         "1": "La temperatura se quedó quieta un buen rato, o el primer crack llegó lejos de los {firstCrackMinMinutes} a {firstCrackMaxMinutes} minutos.",
         "0": "La temperatura se quedó quieta tanto tiempo que el café se puede hornear, o el tueste no llegó al primer crack."
+      },
+      "levelRules": {
+        "0": [
+          [{"fact": "firstCrackReached", "op": "eq", "value": false}],
+          [{"fact": "longestStallSeconds", "op": "ge", "param": "stallBakedSeconds"}]
+        ],
+        "1": [
+          [{"fact": "longestStallSeconds", "op": "gt", "param": "stallMediumSeconds"}],
+          [{"fact": "minutesOutsideFirstCrackWindow", "op": "gt", "param": "firstCrackSlackMinutes"}]
+        ],
+        "2": [
+          [{"fact": "longestStallSeconds", "op": "gt", "param": "stallShortSeconds"}],
+          [{"fact": "minutesOutsideFirstCrackWindow", "op": "gt", "value": 0}]
+        ],
+        "3": []
       }
     },
     {
@@ -137,6 +166,22 @@
         "2": "Bajaste el gas después del primer crack, pero con algo de demora o menos de lo necesario.",
         "1": "Bajaste el gas muy tarde después del primer crack, o solo cuando la temperatura ya llegaba a {burnWarningTemperature} °C.",
         "0": "Después del primer crack no bajaste el gas, o lo subiste, justo cuando el grano empieza a generar calor propio."
+      },
+      "levelRules": {
+        "0": [
+          [{"fact": "firstDropSecondsAfterCrack", "op": "isNull"}],
+          [{"fact": "raisedAboveStartingGas", "op": "eq", "value": true}]
+        ],
+        "1": [
+          [{"fact": "firstDropSecondsAfterCrack", "op": "gt", "param": "gasDropLateSeconds"}],
+          [{"fact": "burnWarningReached", "op": "eq", "value": true}, {"fact": "droppedBeforeBurnWarning", "op": "eq", "value": false}]
+        ],
+        "2": [
+          [{"fact": "fullDropSecondsAfterCrack", "op": "isNull"}],
+          [{"fact": "fullDropSecondsAfterCrack", "op": "gt", "param": "gasDropQuickSeconds"}],
+          [{"fact": "burnWarningReached", "op": "eq", "value": true}]
+        ],
+        "3": []
       }
     },
     {
@@ -156,6 +201,18 @@
         "2": "Reaccionaste como se esperaba a buena parte de las alertas, pero no a todas.",
         "1": "Reaccionaste como se esperaba solo a algunas de las alertas del tueste.",
         "0": "Casi no reaccionaste a las alertas del tueste: cuando aparezca una, revisa el gas en los {alertReactionSeconds} segundos siguientes."
+      },
+      "levelRules": {
+        "0": [
+          [{"fact": "reactedPercent", "op": "lt", "param": "alertReactedLow"}]
+        ],
+        "1": [
+          [{"fact": "reactedPercent", "op": "lt", "param": "alertReactedMedium"}]
+        ],
+        "2": [
+          [{"fact": "reactedPercent", "op": "lt", "param": "alertReactedHigh"}]
+        ],
+        "3": []
       }
     }
   ]

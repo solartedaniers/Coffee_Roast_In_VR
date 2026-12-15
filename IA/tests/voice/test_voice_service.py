@@ -23,6 +23,7 @@ from app.voice.speech.phrase_cache import PhraseAudioCache
 from app.voice.transcription.base import TranscriptionUnavailable
 from app.voice.transcription.question import QuestionTranscription
 from tests.voice.fakes import FakeTranscriber
+from tests.voice.test_state_answers import WordAnalyzer, responder as state_responder
 from tests.voice.wav_factory import tone_wav
 
 MESSAGES = VoiceMessages.from_file(SERVICE_ROOT / "config" / "voice_messages.json")
@@ -89,7 +90,7 @@ class FakeHistory:
 
 
 def service(tmp_path, transcriber=None, answerer=None, history=None, retriever=None, synthesizer=None,
-            analyzer=None):
+            analyzer=None, state_responder=None):
     synthesizer = synthesizer or FakeSynthesizer()
     speech = SpeechOutput(synthesizer)
     pipeline = VoicePipeline(
@@ -105,6 +106,7 @@ def service(tmp_path, transcriber=None, answerer=None, history=None, retriever=N
         phrases=PhraseAudioCache(speech, tmp_path, "test-voice"),
         history=history if history is not None else FakeHistory(),
         analyzer=analyzer,
+        state_responder=state_responder,
     )
     return VoiceAssistantService(pipeline, MESSAGES, 2, 25)
 
@@ -234,6 +236,30 @@ def test_the_shadow_analysis_only_logs_and_never_changes_the_answer(tmp_path, ca
     assert analyzer.questions == ["¿Cuándo llega el crack?"]
     logged = "first_crack" in caplog.text
     assert logged is (error is None)
+
+
+def test_answers_a_simple_state_question_from_the_roast_state_without_the_model(tmp_path):
+    answerer, retriever, history = FakeAnswerer(), FakeRetriever(), FakeHistory()
+    assistant = service(tmp_path, transcriber=FakeTranscriber("faster-whisper", result="¿Cuánto llevo?"),
+                        answerer=answerer, retriever=retriever, history=history, analyzer=WordAnalyzer(),
+                        state_responder=state_responder())
+
+    answer = assistant.ask(CONTEXT, WAV)
+
+    assert (answer.status, answer.text, answer.citations) == (AnswerStatus.ANSWERED, "Llevas 5 minutos y 0 segundos.", [])
+    assert answer.answer_provider == "roast-state" and answer.audio.provider == "piper"
+    assert answerer.prompts == [] and retriever.questions == []
+    assert set(answer.step_millis) == {"transcription", "answer", "speech"}
+    assert history.saved[0].answer_provider == "roast-state"
+
+
+def test_a_question_that_is_not_simple_still_goes_to_the_model(tmp_path):
+    answerer = FakeAnswerer()
+
+    answer = service(tmp_path, answerer=answerer, analyzer=WordAnalyzer(), state_responder=state_responder()).ask(
+        CONTEXT, WAV)
+
+    assert answer.answer_provider == "ollama" and len(answerer.prompts) == 1
 
 
 def test_warms_the_fixed_phrases(tmp_path):

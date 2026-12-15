@@ -25,6 +25,7 @@ from app.voice.silence import SilencePhraseFilter
 from app.voice.speech.output import SpeechOutput
 from app.voice.speech.phrase_cache import PhraseAudioCache
 from app.voice.speech.piper import PiperOptions, PiperSynthesizer
+from app.voice.state_answers import StateAnswerTexts, StateQuestionResponder, StateQuestions
 from app.voice.transcription.faster_whisper import FasterWhisperOptions, FasterWhisperTranscriber
 from app.voice.transcription.question import QuestionTranscription
 
@@ -79,6 +80,14 @@ def build_question_analyzer(settings: Settings) -> QuestionAnalyzer | None:
     return NltkQuestionAnalyzer(settings.question_nltk_language, vocabulary)
 
 
+def build_state_responder(settings: Settings) -> StateQuestionResponder | None:
+    if not settings.state_answers_enabled or settings.question_analyzer == "none":
+        return None
+    return StateQuestionResponder(StateQuestions.from_file(settings.state_questions_file),
+                                  StateAnswerTexts.from_file(settings.state_answers_file),
+                                  SupportedFigures(settings.voice_figure_tolerance))
+
+
 def build_voice(settings: Settings, http: BoundedHttpClient, database: Database, chunk_search: ChunkSearch,
                 citations: CitationResolver) -> VoiceAssistantService:
     messages = VoiceMessages.from_file(settings.voice_messages_file)
@@ -102,6 +111,7 @@ def build_voice(settings: Settings, http: BoundedHttpClient, database: Database,
         phrases=PhraseAudioCache(speech, settings.voice_audio_cache_dir, voice_signature(settings)),
         history=VoiceExchangeRepository(database),
         analyzer=build_question_analyzer(settings),
+        state_responder=build_state_responder(settings),
     )
     return VoiceAssistantService(pipeline, messages, settings.voice_history_turns,
                                  seconds(settings.voice_total_timeout_millis))

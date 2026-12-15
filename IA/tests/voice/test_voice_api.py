@@ -134,3 +134,12 @@ def test_builds_the_real_voice_assistant_without_contacting_anything(settings):
     assert pipeline.speech.synthesizer.name == "piper"
     assert pipeline.answerer.name == "ollama" and pipeline.answerer.options.model == "phi4-mini"
     assert services.voice_max_audio_bytes == 600_000
+    assert pipeline.analyzer is None and pipeline.state_responder is None
+
+
+def test_answers_from_the_roast_state_only_with_an_analyzer(settings):
+    pipeline = build_services(settings.model_copy(update={"question_analyzer": "nltk"})).voice.pipeline
+    off = build_services(settings.model_copy(update={"question_analyzer": "nltk", "state_answers_enabled": False}))
+
+    assert pipeline.state_responder.name == "roast-state"
+    assert off.voice.pipeline.state_responder is None

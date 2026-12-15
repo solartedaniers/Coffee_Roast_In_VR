@@ -1,0 +1,32 @@
+{
+  "intents": {
+    "elapsed": {
+      "topic": "time",
+      "triggers": ["cuánto llevo", "cuánto tiempo llevo", "cuánto lleva", "cuánto va"]
+    },
+    "remaining": {
+      "topic": "time",
+      "triggers": ["cuánto falta", "cuánto le falta", "cuánto me falta"]
+    },
+    "bean_temperature": {
+      "topic": "temperature",
+      "triggers": ["a cuánto está", "cuántos grados tiene", "qué temperatura tiene", "a qué temperatura está",
+                   "a qué temperatura va", "cuántos grados lleva"]
+    },
+    "phase": {
+      "topic": "roast_phase",
+      "triggers": ["en qué fase", "en qué etapa", "en qué parte", "cómo voy", "ya pasé"]
+    },
+    "gas": {
+      "topic": "gas",
+      "triggers": ["en cuánto tengo el gas", "en cuánto está el gas", "cuánto gas tengo"]
+    },
+    "first_crack": {
+      "topic": "first_crack",
+      "triggers": ["ya sonó el crack", "ya sonó el primer crack", "ya pasó el crack", "ya pasó el primer crack",
+                   "ya fue el crack", "ya fue el primer crack"]
+    }
+  },
+  "adviceWords": ["por qué", "porque", "debo", "debería", "qué hago", "puedo", "está bien", "es normal", "mucho",
+                  "muy", "bien", "mal"]
+}

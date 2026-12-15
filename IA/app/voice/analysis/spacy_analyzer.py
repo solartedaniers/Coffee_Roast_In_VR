@@ -23,7 +23,7 @@ class SpacyQuestionAnalyzer:
                 import spacy
 
                 self.nlp = spacy.load(self.model, exclude=UNUSED_PIPES)
-                self.matcher = VocabularyMatcher(self.vocabulary, self._lemmas)
+                self.matcher = VocabularyMatcher(self.vocabulary, self.normalize)
 
     def analyze(self, text: str) -> QuestionAnalysis:
         self.load()
@@ -33,5 +33,5 @@ class SpacyQuestionAnalyzer:
         return QuestionAnalysis(self.name, tuple(keywords), tuple(lemmas), self.matcher.topics_in(lemmas),
                                 self.matcher.figures_in(text), self.matcher.is_followup(lemmas))
 
-    def _lemmas(self, text: str) -> list[str]:
+    def normalize(self, text: str) -> list[str]:
         return [plain(token.lemma_) for token in self.nlp(text) if not (token.is_punct or token.is_space)]

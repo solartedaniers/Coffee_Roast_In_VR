@@ -24,7 +24,7 @@ class NltkQuestionAnalyzer:
                 self.stopwords = {plain(word) for word in stopwords.words(self.language)}
                 self._words("prueba")  # falla aquí, y no en la primera pregunta, si faltan los datos de Punkt
                 self.stemmer = SnowballStemmer(self.language)
-                self.matcher = VocabularyMatcher(self.vocabulary, self._stems)
+                self.matcher = VocabularyMatcher(self.vocabulary, self.normalize)
 
     def analyze(self, text: str) -> QuestionAnalysis:
         self.load()
@@ -41,5 +41,5 @@ class NltkQuestionAnalyzer:
         tokens = (token.strip("¿¡") for token in word_tokenize(text, language=self.language))
         return [token for token in tokens if any(char.isalnum() for char in token)]
 
-    def _stems(self, text: str) -> list[str]:
+    def normalize(self, text: str) -> list[str]:
         return [plain(self.stemmer.stem(word)) for word in self._words(text)]

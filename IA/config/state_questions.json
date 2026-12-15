@@ -15,7 +15,11 @@
     },
     "phase": {
       "topic": "roast_phase",
-      "triggers": ["en qué fase", "en qué etapa", "en qué parte", "cómo voy", "ya pasé"]
+      "triggers": ["en qué fase", "en qué etapa", "en qué parte", "cómo voy"]
+    },
+    "drying_done": {
+      "topic": "roast_phase",
+      "triggers": ["ya pasé el secado", "ya terminó el secado", "ya salí del secado", "ya acabó el secado"]
     },
     "gas": {
       "topic": "gas",

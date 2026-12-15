@@ -123,6 +123,11 @@ class StateQuestionResponder:
             return texts.render("bean_temperature", temperature=temperature)
         if intent == "phase":
             return texts.render("phase", phase=texts.phase(roast_phase(state)), temperature=temperature)
+        if intent == "drying_done":
+            phase = roast_phase(state)
+            if phase == "drying":
+                return texts.render("drying_pending")
+            return texts.render("drying_done", phase=texts.phase(phase))
         if intent == "gas":
             if state.heat_level_percent is None:
                 return None

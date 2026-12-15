@@ -55,6 +55,8 @@ def ask(question, state):
      "Vas en la fase de desarrollo, después del primer crack. El grano está a 204 °C."),
     ("¿cuánto falta?", DEVELOPMENT, "remaining", "Te faltan 6 °C para tu objetivo de 210 °C."),
     ("¿en cuánto tengo el gas?", DRYING, "gas", "Tienes el gas al 60 %."),
+    ("¿ya pasé el secado?", MAILLARD, "drying_done", "Sí, ya pasaste el secado. Vas en la fase de Maillard."),
+    ("¿ya pasé el secado?", DRYING, "drying_done", "Todavía no, sigues en el secado."),
     ("¿ya sonó el crack?", DEVELOPMENT, "first_crack", "Sí, el primer crack sonó a los 9 minutos y 20 segundos."),
     ("¿ya sonó el crack?", MAILLARD, "first_crack", "Todavía no ha sonado el primer crack. El grano está a 186 °C."),
 ])

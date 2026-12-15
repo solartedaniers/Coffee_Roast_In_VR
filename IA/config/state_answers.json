@@ -4,6 +4,8 @@
   "remaining_reached": "Ya llegaste a tu objetivo de {target} °C; el grano está a {temperature} °C.",
   "bean_temperature": "El grano está a {temperature} °C.",
   "phase": "Vas en la fase de {phase}. El grano está a {temperature} °C.",
+  "drying_done": "Sí, ya pasaste el secado. Vas en la fase de {phase}.",
+  "drying_pending": "Todavía no, sigues en el secado.",
   "gas": "Tienes el gas al {gas} %.",
   "first_crack_at": "Sí, el primer crack sonó a los {first_crack}.",
   "first_crack_reached": "Sí, ya sonó el primer crack.",

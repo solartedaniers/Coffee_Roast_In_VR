@@ -1,7 +1,6 @@
 package com.toastedvr.toastedvr.backend.controller;
 
 import com.toastedvr.toastedvr.backend.client.AiFeedbackClient;
-import com.toastedvr.toastedvr.backend.domain.KnowledgeLevel;
 import com.toastedvr.toastedvr.backend.domain.RoastingResult;
 import com.toastedvr.toastedvr.backend.domain.RoastingSession;
 import com.toastedvr.toastedvr.backend.dto.SaveSessionRequest;
@@ -79,13 +78,8 @@ public class RoastingSessionController {
         @PathVariable Long id
     ) {
         RoastingSession session = roastingSessionService.getOwnedSession(principal.getId(), id);
-        // Nivel con el que se jugó la sesión; las sesiones viejas (sin nivel)
-        // usan el nivel actual del usuario.
-        KnowledgeLevel level = Objects.requireNonNullElse(
-            session.getKnowledgeLevel(),
-            session.getUser().getKnowledgeLevel()
-        );
-        String feedback = Objects.requireNonNullElse(aiFeedbackClient.generateFeedback(session, level), "");
+        String feedback = Objects.requireNonNullElse(
+            aiFeedbackClient.generateFeedback(session, session.feedbackKnowledgeLevel()), "");
         return Map.of("feedback", feedback);
     }
 }

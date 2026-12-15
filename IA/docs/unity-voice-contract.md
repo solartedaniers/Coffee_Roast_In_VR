@@ -49,7 +49,7 @@ Así es como Unity le hace una pregunta por voz al asistente durante el tueste. 
 - `status`:
   - `ANSWERED`: respuesta basada en los PDFs o en el estado del tueste.
   - `ABSTAINED`: no hay información para responder; `answer` dice que no sabe e invita a preguntar sobre el tueste.
-  - `UNAVAILABLE`: algún proveedor falló; `answer` es una frase fija ("No puedo responder en este momento, sigue con tu tueste.").
+  - `UNAVAILABLE`: algún proveedor falló, o el servicio IA todavía está arrancando; `answer` es una frase fija ("No puedo responder en este momento, sigue con tu tueste." o "Todavía me estoy preparando. Pregúntame de nuevo en un momento.").
 - `audio` es un WAV PCM16 mono codificado en base64 (22 050 Hz con Piper). Puede venir `null` si no se pudo generar ninguna voz: en ese caso Unity muestra solo el texto.
 - `question` es lo que entendió la transcripción; puede ser `null` en `UNAVAILABLE`.
 

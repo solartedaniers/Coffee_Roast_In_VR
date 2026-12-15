@@ -13,7 +13,6 @@ from app.container import Services
 from app.domain import KnowledgeLevel
 from app.voice.deadline import Deadline
 from app.evaluation.contracts import EvaluationRequest, EvaluationResponse
-from app.evaluation.rubric_grader import GradingUnavailable
 from app.contracts import FeedbackResponse, RagIngestionSummaryResponse, RoastFeedbackRequest
 from app.voice.contracts import (
     SpeechRequest,
@@ -89,15 +88,11 @@ def build_router(services: Services) -> APIRouter:
     if services.evaluation is not None:
         evaluation = services.evaluation
 
-        # Lo llama el backend en segundo plano después de guardar la sesión; con 503 reintenta más tarde.
+        # Lo llama el backend en segundo plano después de guardar la sesión. Los niveles salen de las reglas, así
+        # que siempre hay respuesta: si el modelo no redacta a tiempo, van las justificaciones de respaldo.
         @router.post("/evaluation", response_model=EvaluationResponse)
-        def evaluate(request: EvaluationRequest) -> EvaluationResponse | JSONResponse:
-            try:
-                return evaluation.evaluate(request)
-            except GradingUnavailable as error:
-                log.warning("Could not grade the roast: %s", error)
-                return JSONResponse(status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                                    content={"detail": "Evaluation unavailable"})
+        def evaluate(request: EvaluationRequest) -> EvaluationResponse:
+            return evaluation.evaluate(request)
 
     return router
 

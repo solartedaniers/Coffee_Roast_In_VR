@@ -90,3 +90,45 @@ def test_rejects_missing_fallback_justifications():
 
     with pytest.raises(ValidationError, match="fallback"):
         Rubric.model_validate(data)
+
+
+def test_rejects_level_rules_that_miss_a_level():
+    data = raw_rubric()
+    del data["criteria"][0]["levelRules"]["1"]
+
+    with pytest.raises(ValidationError, match="level rules"):
+        Rubric.model_validate(data)
+
+
+@pytest.mark.parametrize("level, rules", [
+    ("3", [[{"fact": "inBandPercent", "op": "lt", "value": 50}]]),
+    ("0", []),
+    ("1", [[]]),
+])
+def test_only_the_top_level_has_no_rules(level, rules):
+    data = raw_rubric()
+    data["criteria"][0]["levelRules"][level] = rules
+
+    with pytest.raises(ValidationError, match="no rules"):
+        Rubric.model_validate(data)
+
+
+def test_rejects_a_rule_with_an_unknown_parameter():
+    data = raw_rubric()
+    data["criteria"][3]["levelRules"]["0"] = [[{"fact": "reactedPercent", "op": "lt", "param": "madeUp"}]]
+
+    with pytest.raises(ValidationError, match="madeUp"):
+        Rubric.model_validate(data)
+
+
+@pytest.mark.parametrize("condition", [
+    {"fact": "reactedPercent", "op": "lt"},
+    {"fact": "reactedPercent", "op": "lt", "param": "alertReactedLow", "value": 30},
+    {"fact": "reactedPercent", "op": "isNull", "value": 30},
+])
+def test_a_condition_needs_exactly_one_target(condition):
+    data = raw_rubric()
+    data["criteria"][3]["levelRules"]["0"] = [[condition]]
+
+    with pytest.raises(ValidationError, match="exactly one"):
+        Rubric.model_validate(data)

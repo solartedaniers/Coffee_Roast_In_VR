@@ -1,10 +1,12 @@
 """Validación de la rúbrica contra casos con nivel esperado (eval/evaluation/cases.json).
 
-Mide sobre el mismo calificador que usa el servicio el acuerdo con el nivel esperado (exacto y a un nivel
+Mide sobre el mismo servicio (reglas + justificación del modelo) el acuerdo con el nivel esperado (exacto y a un nivel
 de distancia) y la repetibilidad, corriendo cada caso varias veces con la misma traza. También revisa que
 ninguna justificación que vería el jugador traiga nombres internos y de dónde salió cada una.
 """
 import json
+import statistics
+import time
 from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
@@ -13,7 +15,6 @@ from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
 from app.evaluation.contracts import EvaluationRequest, EvaluationResponse, EvaluationStatus
-from app.evaluation.rubric_grader import GradingUnavailable
 from app.evaluation.justification_guard import JustificationGuard
 from app.evaluation.rubric import CriterionId
 from app.evaluation.service import RoastEvaluationService
@@ -42,11 +43,13 @@ def load_cases(path: Path) -> list[ValidationCase]:
 
 
 class ValidationRunner:
-    def __init__(self, service: RoastEvaluationService, runs: int, retries: int = 0,
-                 progress: Callable[[str], None] = lambda message: None):
+    def __init__(self, service: RoastEvaluationService, runs: int, budget_seconds: float,
+                 progress: Callable[[str], None] = lambda message: None, clock: Callable[[], float] = time.perf_counter):
         self.service = service
         self.runs = runs
-        self.retries = retries
+        # Lo que espera el backend antes de cortar la calificación.
+        self.budget_seconds = budget_seconds
+        self.clock = clock
         self.progress = progress
         self.guard = JustificationGuard(service.rubric)
 
@@ -62,31 +65,25 @@ class ValidationRunner:
 
     def _report(self, cases: list[ValidationCase], results: list[dict], sources_before: Counter) -> dict:
         summary = summarize(results, self.runs)
+        summary["timing"] = timing([seconds for result in results for seconds in result["seconds"]],
+                                   self.budget_seconds)
         summary["justificationSources"] = dict(sorted(
             (self.service.justifications.sources - sources_before).items()))
         return {"runs": self.runs, "plannedCases": len(cases), "summary": summary, "cases": list(results)}
 
     def _run_case(self, case: ValidationCase) -> dict:
-        responses = []
-        failures = []
-        for run in range(1, self.runs + 1):
-            response = self._evaluate(case, failures)
-            if response is not None:
-                responses.append(response)
-            self.progress(f"  corrida {run}/{self.runs}: {'ok' if response is not None else 'sin respuesta'}")
-        facts = self.service.extractor.extract(case.trace.trace())
-        return describe_case(case, responses, failures,
-                             lambda criterion_id, text: self.guard.has_internal_names(text, facts.get(criterion_id)))
-
-    def _evaluate(self, case: ValidationCase, failures: list[str]) -> EvaluationResponse | None:
         request = EvaluationRequest(trace=case.trace.trace())
-        for attempt in range(self.retries + 1):
-            try:
-                return self.service.evaluate(request)
-            except GradingUnavailable as error:
-                failures.append(str(error))
-                self.progress(f"  error (intento {attempt + 1}/{self.retries + 1}): {error}")
-        return None
+        responses = []
+        seconds = []
+        for run in range(1, self.runs + 1):
+            start = self.clock()
+            responses.append(self.service.evaluate(request))
+            seconds.append(round(self.clock() - start, PERCENT_DECIMALS))
+            self.progress(f"  corrida {run}/{self.runs}: {seconds[-1]} s")
+        facts = self.service.extractor.extract(case.trace.trace())
+        result = describe_case(case, responses, [],
+                               lambda criterion_id, text: self.guard.has_internal_names(text, facts.get(criterion_id)))
+        return result | {"seconds": seconds}
 
 
 def describe_case(case: ValidationCase, responses: list[EvaluationResponse], failures: list[str],
@@ -124,6 +121,19 @@ def describe_case(case: ValidationCase, responses: list[EvaluationResponse], fai
             "internalNameJustifications": [text for text in justifications[criterion_id]
                                            if has_internal_names(criterion_id, text)],
         } for criterion_id, expected in case.expected.items()],
+    }
+
+
+def timing(seconds: list[float], budget_seconds: float) -> dict:
+    """Tiempo de cada calificación completa (hechos, reglas y justificación) contra lo que espera el backend."""
+    return {
+        "evaluations": len(seconds),
+        "p50Seconds": round(statistics.median(seconds), PERCENT_DECIMALS) if seconds else None,
+        "p95Seconds": round(statistics.quantiles(seconds, n=20, method="inclusive")[18], PERCENT_DECIMALS)
+        if len(seconds) > 1 else None,
+        "maxSeconds": max(seconds, default=None),
+        "budgetSeconds": budget_seconds,
+        "overBudget": sum(value > budget_seconds for value in seconds),
     }
 
 

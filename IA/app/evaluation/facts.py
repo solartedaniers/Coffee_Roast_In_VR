@@ -102,6 +102,7 @@ class DecisionFactsExtractor:
             "tooSlowPercent": round(100 * sum(kind == "SLOW" for kind, _ in kinds) / total),
             "outOfBandEpisodes": episodes,
             "uncorrectedEpisodes": sum(episode["correctionSeconds"] is None for episode in episodes),
+            "correctedEpisodes": sum(episode["correctionSeconds"] is not None for episode in episodes),
             "slowestCorrectionSeconds": max((episode["correctionSeconds"] for episode in episodes
                                              if episode["correctionSeconds"] is not None), default=None),
             "wrongDirectionChanges": sum(episode["wrongDirectionChanges"] for episode in episodes),

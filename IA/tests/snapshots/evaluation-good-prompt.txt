@@ -18,7 +18,7 @@ Niveles:
 2: La subida estuvo en la franja entre el 60 % y el 80 % del secado, o las correcciones llegaron entre 20 y 60 s.
 1: La subida estuvo en la franja menos del 60 % del secado, pero hubo al menos una corrección del gas en la dirección correcta, aunque haya llegado después de 60 s y antes de terminar el secado.
 0: La subida estuvo fuera de la franja la mayor parte del secado y el jugador no corrigió el gas, o lo movió en la dirección equivocada.
-Hechos: {"dryingEndReached": true, "dryingEndSecond": 315, "inBandPercent": 100, "outOfBandEpisodes": [], "slowestCorrectionSeconds": null, "tooFastPercent": 0, "tooSlowPercent": 0, "turningPointSecond": 5, "uncorrectedEpisodes": 0, "wrongDirectionChanges": 0}
+Hechos: {"correctedEpisodes": 0, "dryingEndReached": true, "dryingEndSecond": 315, "inBandPercent": 100, "outOfBandEpisodes": [], "slowestCorrectionSeconds": null, "tooFastPercent": 0, "tooSlowPercent": 0, "turningPointSecond": 5, "uncorrectedEpisodes": 0, "wrongDirectionChanges": 0}
 
 Criterio RISE_TO_FIRST_CRACK - Subida hasta el primer crack
 Qué evalúa: Desde 160 °C hasta el primer crack: si la temperatura siguió subiendo sin estancarse y si el primer crack llegó entre 8 y 12 min.

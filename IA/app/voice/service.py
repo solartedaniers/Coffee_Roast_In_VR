@@ -1,6 +1,7 @@
 """Coordina la pregunta por voz: audio → texto → fuentes y estado del tueste → respuesta → voz."""
 import json
 import logging
+import threading
 import time
 from dataclasses import dataclass
 
@@ -79,17 +80,27 @@ class VoiceAssistantService:
         self.history_turns = history_turns
         self.total_timeout_seconds = total_timeout_seconds
         self.clock = clock
+        # Listo salvo mientras corre el arranque en segundo plano (start_warming → finish_warming).
+        self.ready = threading.Event()
+        self.ready.set()
+
+    def start_warming(self) -> None:
+        self.ready.clear()
+
+    def finish_warming(self) -> None:
+        self.ready.set()
 
     def warm_up(self, seconds: float) -> None:
-        """Deja listo el audio de las frases fijas para no depender de Internet cuando hagan falta."""
-        self.pipeline.phrases.warm([self.messages.unavailable, self.messages.abstention], seconds)
+        """Deja listo el audio de las frases fijas; primero la de "preparando", que se usa durante el arranque."""
+        self.pipeline.phrases.warm([self.messages.warming_up, self.messages.unavailable, self.messages.abstention],
+                                   seconds)
 
     def ask(self, context: VoiceQuestionContext, wav: bytes) -> VoiceAnswer:
         """Lanza VoiceRequestError por el audio o los límites; cualquier falla del proveedor responde la
         frase fija, para que el jugador nunca se quede sin respuesta."""
         self.pipeline.validator.validate(wav)
         with self.pipeline.limiter.admit(context.user_id):
-            answer = self._answer(context, wav)
+            answer = self._answer(context, wav) if self.ready.is_set() else self._warming_up()
         self._save(context, answer)
         return answer
 
@@ -145,6 +156,15 @@ class VoiceAssistantService:
             "followup": analysis.is_followup, "figures": [[figure.value, figure.unit] for figure in analysis.figures],
             "keywords": analysis.keywords, "lemmas": analysis.lemmas,
             "millis": round((self.clock() - started) * MILLIS_PER_SECOND)}, ensure_ascii=False))
+
+    def _warming_up(self) -> VoiceAnswer:
+        """Sin transcribir ni llamar al modelo: mientras cargan los modelos y la voz, la CPU no da para más."""
+        times = StepTimes(self.clock)
+        step = self.clock()
+        audio = self.pipeline.phrases.get(self.messages.warming_up, Deadline(self.total_timeout_seconds, self.clock))
+        times.measure("speech", step)
+        return VoiceAnswer(AnswerStatus.UNAVAILABLE, None, self.messages.warming_up, [], audio, None, None,
+                           times.millis, times.total())
 
     def _unavailable(self, question: str | None, transcription_provider: str | None, times: StepTimes,
                      step: float, failed_step: str, deadline: Deadline) -> VoiceAnswer:

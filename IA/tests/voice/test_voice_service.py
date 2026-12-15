@@ -141,6 +141,24 @@ def test_abstains_with_the_fixed_phrase_and_reuses_its_audio(tmp_path):
     assert synthesizer.texts == [MESSAGES.abstention]
 
 
+def test_answers_that_it_is_still_preparing_without_transcribing_while_the_service_starts(tmp_path):
+    transcriber = FakeTranscriber("faster-whisper", result="¿Ya le bajo al gas?")
+    answerer, history = FakeAnswerer(), FakeHistory()
+    assistant = service(tmp_path, transcriber=transcriber, answerer=answerer, history=history)
+    assistant.start_warming()
+
+    answer = assistant.ask(CONTEXT, WAV)
+
+    assert answer.status is AnswerStatus.UNAVAILABLE
+    assert answer.text == MESSAGES.warming_up and answer.audio is not None
+    assert transcriber.calls == 0 and answerer.prompts == []
+    assert history.saved[0].status is AnswerStatus.UNAVAILABLE
+
+    assistant.finish_warming()
+
+    assert assistant.ask(CONTEXT, WAV).status is AnswerStatus.ANSWERED
+
+
 @pytest.mark.parametrize("failing", ["transcription", "answer"])
 def test_answers_the_unavailable_phrase_with_audio_when_a_provider_fails(tmp_path, failing):
     kwargs = ({"transcriber": FakeTranscriber("faster-whisper", error=TranscriptionUnavailable("caído"))}
@@ -223,4 +241,4 @@ def test_warms_the_fixed_phrases(tmp_path):
 
     service(tmp_path, synthesizer=synthesizer).warm_up(5)
 
-    assert synthesizer.texts == [MESSAGES.unavailable, MESSAGES.abstention]
+    assert synthesizer.texts == [MESSAGES.warming_up, MESSAGES.unavailable, MESSAGES.abstention]

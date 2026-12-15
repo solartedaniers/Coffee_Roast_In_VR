@@ -5,6 +5,7 @@ import pytest
 from app.config import SERVICE_ROOT
 from app.domain import KnowledgeLevel
 from app.rag.citations import Citation, RetrievedPassage
+from app.voice.analysis.base import Figure, QuestionAnalysis
 from app.voice.answer.base import AnswerUnavailable, ModelAnswer
 from app.voice.answer.figures import SupportedFigures
 from app.voice.answer.grounding import AnswerGrounding, SpokenTextLimiter
@@ -87,7 +88,8 @@ class FakeHistory:
         self.saved.append(exchange)
 
 
-def service(tmp_path, transcriber=None, answerer=None, history=None, retriever=None, synthesizer=None):
+def service(tmp_path, transcriber=None, answerer=None, history=None, retriever=None, synthesizer=None,
+            analyzer=None):
     synthesizer = synthesizer or FakeSynthesizer()
     speech = SpeechOutput(synthesizer)
     pipeline = VoicePipeline(
@@ -102,6 +104,7 @@ def service(tmp_path, transcriber=None, answerer=None, history=None, retriever=N
         speech=speech,
         phrases=PhraseAudioCache(speech, tmp_path, "test-voice"),
         history=history if history is not None else FakeHistory(),
+        analyzer=analyzer,
     )
     return VoiceAssistantService(pipeline, MESSAGES, 2, 25)
 
@@ -204,6 +207,33 @@ def test_a_silent_take_is_an_error_for_unity_and_is_not_saved(tmp_path):
 
     assert error.value.code is VoiceErrorCode.SILENT_AUDIO
     assert history.saved == []
+
+
+class FakeAnalyzer:
+    name = "fake"
+
+    def __init__(self, error=None):
+        self.error, self.questions = error, []
+
+    def analyze(self, text):
+        self.questions.append(text)
+        if self.error:
+            raise self.error
+        return QuestionAnalysis("fake", ("crack",), ("crack",), ("first_crack",), (Figure(200, "celsius"),), False)
+
+
+@pytest.mark.parametrize("error", [None, RuntimeError("modelo dañado")])
+def test_the_shadow_analysis_only_logs_and_never_changes_the_answer(tmp_path, caplog, error):
+    analyzer = FakeAnalyzer(error)
+    caplog.set_level("INFO", logger="app.voice.service")
+
+    answer = service(tmp_path, analyzer=analyzer).ask(CONTEXT, WAV)
+
+    plain = service(tmp_path / "sin-analisis").ask(CONTEXT, WAV)
+    assert (answer.status, answer.text, answer.citations) == (plain.status, plain.text, plain.citations)
+    assert analyzer.questions == ["¿Cuándo llega el crack?"]
+    logged = "first_crack" in caplog.text
+    assert logged is (error is None)
 
 
 def test_warms_the_fixed_phrases(tmp_path):

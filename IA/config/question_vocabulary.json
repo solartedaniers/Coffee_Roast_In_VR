@@ -1,0 +1,25 @@
+{
+  "topics": {
+    "gas": ["gas", "fuego", "llama", "quemador", "potencia", "perilla"],
+    "first_crack": ["crack", "crac", "primer crack", "first crack", "chasquido", "tronar", "traqueo", "reventar"],
+    "temperature": ["temperatura", "grado", "caliente", "frío", "calentar"],
+    "charge": ["carga", "cargar", "echar el grano", "meter el grano", "precalentar"],
+    "rate_of_rise": ["subida", "rápido", "lento", "ritmo", "velocidad", "estancar", "estancado"],
+    "development": ["desarrollo", "desarrollar", "dtr"],
+    "time": ["tiempo", "minuto", "segundo", "faltar", "demorar", "tardar", "durar", "cuánto falta"],
+    "discharge": ["descargar", "descarga", "sacar", "soltar", "terminar", "parar"],
+    "drying": ["secado", "secar", "amarillo", "verde", "humedad", "agua"],
+    "roast_level": ["tueste", "tostar", "tostado", "punto", "claro", "oscuro", "color"],
+    "defects": ["quemado", "quemar", "humo", "segundo crack", "crudo", "horneado", "hornear", "chamuscado"],
+    "maillard": ["maillard", "reacción", "aroma", "olor", "caramelización"],
+    "roast_phase": ["fase", "etapa", "estado", "en qué parte", "cómo voy", "voy bien"]
+  },
+  "followupStarters": ["y", "entonces", "pero", "o sea", "osea"],
+  "followupReferences": ["eso", "esto", "aquello", "así"],
+  "units": {
+    "celsius": ["°c", "° c", "°", "grados", "grado"],
+    "percent": ["%", "por ciento", "porciento"],
+    "minutes": ["minutos", "minuto", "min"],
+    "seconds": ["segundos", "segundo", "seg", "s"]
+  }
+}

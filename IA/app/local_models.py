@@ -3,6 +3,7 @@ from dataclasses import dataclass
 
 from app.net.bounded_http import BoundedHttpClient, HttpTimeout, RemoteServiceError
 from app.rag.embeddings import EmbeddingError, OllamaEmbeddings
+from app.voice.analysis.base import QuestionAnalyzer
 from app.voice.transcription.base import TranscriptionUnavailable
 from app.voice.transcription.faster_whisper import FasterWhisperTranscriber
 
@@ -26,11 +27,12 @@ class LocalModelPreloader:
     su carga (phi4-mini tarda unos 40 s en frío). Si alguno falla solo se registra: el servicio arranca igual."""
 
     def __init__(self, http: BoundedHttpClient, ollama: OllamaPreload | None, embeddings: OllamaEmbeddings | None,
-                 whisper: FasterWhisperTranscriber | None):
+                 whisper: FasterWhisperTranscriber | None, analyzer: QuestionAnalyzer | None = None):
         self.http = http
         self.ollama = ollama
         self.embeddings = embeddings
         self.whisper = whisper
+        self.analyzer = analyzer
 
     def preload(self) -> None:
         if self.ollama is not None:
@@ -51,3 +53,9 @@ class LocalModelPreloader:
                 self.whisper.load()
             except TranscriptionUnavailable as error:
                 log.warning("Could not preload faster-whisper: %s", error)
+        if self.analyzer is not None:
+            try:
+                self.analyzer.load()
+            except Exception as error:
+                # Sin la librería o sus datos el análisis en sombra solo deja de registrarse.
+                log.warning("Could not load the %s question analyzer: %s", self.analyzer.name, error)

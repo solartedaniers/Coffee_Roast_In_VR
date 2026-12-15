@@ -1,0 +1,524 @@
+{
+ "labeledBy": "a mano, por significado, antes de correr los analizadores",
+ "cases": [
+  {
+   "id": "q01",
+   "question": "¿ya le bajo al gas?",
+   "topics": [
+    "gas"
+   ],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q02",
+   "question": "¿le subo al fuego o así está bien?",
+   "topics": [
+    "gas"
+   ],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q03",
+   "question": "¿cuánto le falta?",
+   "topics": [
+    "time"
+   ],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q04",
+   "question": "¿y eso es mucho?",
+   "topics": [],
+   "followup": true,
+   "figures": []
+  },
+  {
+   "id": "q05",
+   "question": "¿cuándo es que suena el crack?",
+   "topics": [
+    "first_crack",
+    "time"
+   ],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q06",
+   "question": "¿ya va a tronar?",
+   "topics": [
+    "first_crack"
+   ],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q07",
+   "question": "¿eso que sonó fue el primer crack?",
+   "topics": [
+    "first_crack"
+   ],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q08",
+   "question": "¿a cuántos grados lo saco?",
+   "topics": [
+    "temperature",
+    "discharge"
+   ],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q09",
+   "question": "¿lo saco ya o lo dejo otro ratico?",
+   "topics": [
+    "discharge",
+    "time"
+   ],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q10",
+   "question": "¿está muy caliente el tambor?",
+   "topics": [
+    "temperature"
+   ],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q11",
+   "question": "¿a qué temperatura cargo el grano?",
+   "topics": [
+    "charge",
+    "temperature"
+   ],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q12",
+   "question": "¿cargo a 190 grados?",
+   "topics": [
+    "charge",
+    "temperature"
+   ],
+   "followup": false,
+   "figures": [
+    [
+     190,
+     "celsius"
+    ]
+   ]
+  },
+  {
+   "id": "q13",
+   "question": "¿por qué no sube la temperatura?",
+   "topics": [
+    "temperature",
+    "rate_of_rise"
+   ],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q14",
+   "question": "¿se me estancó o qué?",
+   "topics": [
+    "rate_of_rise"
+   ],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q15",
+   "question": "¿está subiendo muy rápido?",
+   "topics": [
+    "rate_of_rise"
+   ],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q16",
+   "question": "¿qué es eso del desarrollo?",
+   "topics": [
+    "development"
+   ],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q17",
+   "question": "¿cuánto tiempo de desarrollo le dejo?",
+   "topics": [
+    "development",
+    "time"
+   ],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q18",
+   "question": "¿el dtr en 20 % está bien?",
+   "topics": [
+    "development"
+   ],
+   "followup": false,
+   "figures": [
+    [
+     20,
+     "percent"
+    ]
+   ]
+  },
+  {
+   "id": "q19",
+   "question": "¿ya se está poniendo amarillo, eso es normal?",
+   "topics": [
+    "drying"
+   ],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q20",
+   "question": "¿cuándo se acaba el secado?",
+   "topics": [
+    "drying",
+    "time"
+   ],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q21",
+   "question": "¿se me quemó el café?",
+   "topics": [
+    "defects"
+   ],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q22",
+   "question": "¿por qué está echando tanto humo?",
+   "topics": [
+    "defects"
+   ],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q23",
+   "question": "¿ese olor a pan es normal?",
+   "topics": [
+    "maillard"
+   ],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q24",
+   "question": "¿qué es la reacción de maillard?",
+   "topics": [
+    "maillard"
+   ],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q25",
+   "question": "¿cómo sé si quedó claro u oscuro?",
+   "topics": [
+    "roast_level"
+   ],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q26",
+   "question": "¿y si lo dejo hasta 215?",
+   "topics": [
+    "temperature"
+   ],
+   "followup": true,
+   "figures": [
+    [
+     215,
+     null
+    ]
+   ]
+  },
+  {
+   "id": "q27",
+   "question": "entonces ¿le bajo o no?",
+   "topics": [
+    "gas"
+   ],
+   "followup": true,
+   "figures": []
+  },
+  {
+   "id": "q28",
+   "question": "¿cuánto gas le pongo al principio?",
+   "topics": [
+    "gas",
+    "charge"
+   ],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q29",
+   "question": "¿lo pongo en 40 o en 50 %?",
+   "topics": [
+    "gas"
+   ],
+   "followup": false,
+   "figures": [
+    [
+     40,
+     null
+    ],
+    [
+     50,
+     "percent"
+    ]
+   ]
+  },
+  {
+   "id": "q30",
+   "question": "¿qué hago si se me pasa de 220?",
+   "topics": [
+    "temperature"
+   ],
+   "followup": false,
+   "figures": [
+    [
+     220,
+     null
+    ]
+   ]
+  },
+  {
+   "id": "q31",
+   "question": "¿ya van como 9 minutos, voy bien?",
+   "topics": [
+    "time",
+    "roast_phase"
+   ],
+   "followup": false,
+   "figures": [
+    [
+     9,
+     "minutes"
+    ]
+   ]
+  },
+  {
+   "id": "q32",
+   "question": "¿y ahí qué hago?",
+   "topics": [],
+   "followup": true,
+   "figures": []
+  },
+  {
+   "id": "q33",
+   "question": "¿pero por qué?",
+   "topics": [],
+   "followup": true,
+   "figures": []
+  },
+  {
+   "id": "q34",
+   "question": "¿me repite eso?",
+   "topics": [],
+   "followup": true,
+   "figures": []
+  },
+  {
+   "id": "q35",
+   "question": "¿quién ganó el partido de anoche?",
+   "topics": [],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q36",
+   "question": "¿qué hora es?",
+   "topics": [],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q37",
+   "question": "¿cómo se hace una arepa?",
+   "topics": [],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q38",
+   "question": "¿usted es una persona o un robot?",
+   "topics": [],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q39",
+   "question": "profe, ¿cuánto vale un bulto de café?",
+   "topics": [],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q40",
+   "question": "¿qué música le gusta?",
+   "topics": [],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q41",
+   "question": "¿ya puedo descargar?",
+   "topics": [
+    "discharge"
+   ],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q42",
+   "question": "¿cuándo apago la máquina?",
+   "topics": [
+    "discharge"
+   ],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q43",
+   "question": "¿y el segundo crack qué tan lejos está?",
+   "topics": [
+    "defects",
+    "time"
+   ],
+   "followup": true,
+   "figures": []
+  },
+  {
+   "id": "q44",
+   "question": "¿esto todavía está crudo?",
+   "topics": [
+    "defects"
+   ],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q45",
+   "question": "¿qué tan rápido debe subir por minuto?",
+   "topics": [
+    "rate_of_rise"
+   ],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q46",
+   "question": "¿le bajo a 20 cuando suene el crack?",
+   "topics": [
+    "gas",
+    "first_crack"
+   ],
+   "followup": false,
+   "figures": [
+    [
+     20,
+     null
+    ]
+   ]
+  },
+  {
+   "id": "q47",
+   "question": "cuanto le falta pal crack",
+   "topics": [
+    "first_crack",
+    "time"
+   ],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q48",
+   "question": "que es la reaccion de maiyar",
+   "topics": [
+    "maillard"
+   ],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q49",
+   "question": "¿lo descargo ya ya?",
+   "topics": [
+    "discharge"
+   ],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q50",
+   "question": "¿en qué fase voy?",
+   "topics": [
+    "roast_phase"
+   ],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q51",
+   "question": "¿ya pasé el secado?",
+   "topics": [
+    "roast_phase",
+    "drying"
+   ],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q52",
+   "question": "¿cuánto llevo?",
+   "topics": [
+    "time"
+   ],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q53",
+   "question": "¿a cuánto está el grano?",
+   "topics": [
+    "temperature"
+   ],
+   "followup": false,
+   "figures": []
+  },
+  {
+   "id": "q54",
+   "question": "¿cómo voy?",
+   "topics": [
+    "roast_phase"
+   ],
+   "followup": false,
+   "figures": []
+  }
+ ]
+}

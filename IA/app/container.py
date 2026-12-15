@@ -157,7 +157,8 @@ def build_preloader(settings: Settings, http: BoundedHttpClient, embeddings: Oll
     ollama = OllamaPreload(
         settings.ollama_base_url, settings.ollama_model, settings.ollama_keep_alive_value, settings.ollama_num_ctx,
         HttpTimeout(seconds(settings.ollama_connect_timeout_millis), seconds(settings.ollama_read_timeout_millis)))
-    return LocalModelPreloader(http, ollama, embeddings, voice.pipeline.transcription.transcriber)
+    return LocalModelPreloader(http, ollama, embeddings, voice.pipeline.transcription.transcriber,
+                               voice.pipeline.analyzer)
 
 
 def build_services(settings: Settings) -> Services:

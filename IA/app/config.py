@@ -85,6 +85,11 @@ class Settings(BaseSettings):
     voice_roast_guide_file: Path = SERVICE_ROOT / "config" / "roast_guide.json"
     voice_silence_phrases_file: Path = SERVICE_ROOT / "config" / "whisper_silence_phrases.json"
     voice_audio_cache_dir: Path = SERVICE_ROOT / "voice-cache"
+    # Análisis de la pregunta en modo sombra (solo al log, la respuesta no cambia): none, spacy o nltk.
+    question_analyzer: Literal["none", "spacy", "nltk"] = "none"
+    question_vocabulary_file: Path = SERVICE_ROOT / "config" / "question_vocabulary.json"
+    question_spacy_model: str = "es_core_news_sm"
+    question_nltk_language: str = "spanish"
     # Lectura en voz alta de la nota y la retroalimentación al terminar el tueste en Unity. Con el tope de
     # audio de salida (3 MB, unos 68 s a 22 kHz) caben de sobra 700 caracteres.
     voice_speech_max_chars: int = Field(default=700, gt=0)

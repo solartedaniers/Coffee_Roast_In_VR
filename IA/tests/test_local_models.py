@@ -22,11 +22,11 @@ class FakeWhisper:
         self.loaded = True
 
 
-def preloader(handler, whisper=None):
+def preloader(handler, whisper=None, analyzer=None):
     http = BoundedHttpClient([BASE_URL], 100_000, transport=httpx.MockTransport(handler))
     ollama = OllamaPreload(BASE_URL, "phi4-mini", -1, 2048, HttpTimeout(1, 1))
     embeddings = OllamaEmbeddings(http, BASE_URL, "nomic-embed-text", 2, HttpTimeout(1, 1), -1)
-    return LocalModelPreloader(http, ollama, embeddings, whisper)
+    return LocalModelPreloader(http, ollama, embeddings, whisper, analyzer)
 
 
 def test_loads_the_llm_with_the_same_context_the_embeddings_and_whisper():
@@ -46,8 +46,18 @@ def test_loads_the_llm_with_the_same_context_the_embeddings_and_whisper():
 
 def test_a_failed_preload_never_stops_the_service():
     whisper = FakeWhisper(TranscriptionUnavailable("missing model"))
+    analyzer = FakeWhisper(ModuleNotFoundError("spacy"))
+    analyzer.name = "spacy"
 
-    preloader(lambda request: httpx.Response(500), whisper).preload()
+    preloader(lambda request: httpx.Response(500), whisper, analyzer).preload()
+
+
+def test_loads_the_question_analyzer_only_when_one_is_chosen():
+    assert build_services(Settings(_env_file=None)).preloader.analyzer is None
+
+    analyzer = build_services(Settings(_env_file=None, question_analyzer="nltk")).preloader.analyzer
+
+    assert analyzer.name == "nltk" and analyzer.stemmer is None
 
 
 def test_preloads_the_ollama_model_and_faster_whisper():

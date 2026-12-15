@@ -6,6 +6,9 @@ from app.net.bounded_http import BoundedHttpClient
 from app.rag.chunk_search import ChunkSearch
 from app.rag.citations import CitationResolver
 from app.rag.database import Database
+from app.voice.analysis.base import QuestionAnalyzer, QuestionVocabulary
+from app.voice.analysis.nltk_analyzer import NltkQuestionAnalyzer
+from app.voice.analysis.spacy_analyzer import SpacyQuestionAnalyzer
 from app.voice.answer.base import VoiceAnswerer
 from app.voice.answer.figures import SupportedFigures
 from app.voice.answer.grounding import AnswerGrounding, SpokenTextLimiter
@@ -67,6 +70,15 @@ def build_answerer(settings: Settings, http: BoundedHttpClient) -> VoiceAnswerer
         read_timeout_seconds=seconds(settings.ollama_read_timeout_millis)))
 
 
+def build_question_analyzer(settings: Settings) -> QuestionAnalyzer | None:
+    if settings.question_analyzer == "none":
+        return None
+    vocabulary = QuestionVocabulary.from_file(settings.question_vocabulary_file)
+    if settings.question_analyzer == "spacy":
+        return SpacyQuestionAnalyzer(settings.question_spacy_model, vocabulary)
+    return NltkQuestionAnalyzer(settings.question_nltk_language, vocabulary)
+
+
 def build_voice(settings: Settings, http: BoundedHttpClient, database: Database, chunk_search: ChunkSearch,
                 citations: CitationResolver) -> VoiceAssistantService:
     messages = VoiceMessages.from_file(settings.voice_messages_file)
@@ -89,6 +101,7 @@ def build_voice(settings: Settings, http: BoundedHttpClient, database: Database,
         speech=speech,
         phrases=PhraseAudioCache(speech, settings.voice_audio_cache_dir, voice_signature(settings)),
         history=VoiceExchangeRepository(database),
+        analyzer=build_question_analyzer(settings),
     )
     return VoiceAssistantService(pipeline, messages, settings.voice_history_turns,
                                  seconds(settings.voice_total_timeout_millis))

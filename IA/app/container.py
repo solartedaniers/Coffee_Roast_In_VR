@@ -4,9 +4,9 @@ from dataclasses import dataclass
 from app.alerts.catalog import AlertCatalog
 from app.alerts.package import AlertPackageBuilder
 from app.config import Settings
-from app.evaluation.grader import OllamaGraderOptions, OllamaRubricGrader
+from app.evaluation.justification_writer import JustificationWriter
+from app.evaluation.ollama_writer import OllamaJustificationWriter, OllamaWriterOptions
 from app.evaluation.rubric import Rubric
-from app.evaluation.rubric_grader import RubricGrader
 from app.evaluation.service import RoastEvaluationService
 from app.feedback.cache import FeedbackCache
 from app.feedback.prompt_builder import FeedbackPromptBuilder
@@ -140,11 +140,12 @@ def build_evaluation(settings: Settings, http: BoundedHttpClient) -> RoastEvalua
     """Con EVALUATION_PROVIDER=none no hay servicio y la ruta /evaluation no existe."""
     if settings.evaluation_provider == "none":
         return None
-    return RoastEvaluationService(Rubric.from_file(settings.evaluation_rubric_file), build_grader(settings, http))
+    return RoastEvaluationService(Rubric.from_file(settings.evaluation_rubric_file),
+                                  build_justification_writer(settings, http))
 
 
-def build_grader(settings: Settings, http: BoundedHttpClient) -> RubricGrader:
-    return OllamaRubricGrader(http, OllamaGraderOptions(
+def build_justification_writer(settings: Settings, http: BoundedHttpClient) -> JustificationWriter:
+    return OllamaJustificationWriter(http, OllamaWriterOptions(
         base_url=settings.ollama_base_url, model=settings.ollama_model,
         keep_alive=settings.ollama_keep_alive_value, temperature=settings.evaluation_ollama_temperature,
         seed=settings.evaluation_ollama_seed, num_predict=settings.evaluation_ollama_num_predict,

@@ -118,10 +118,8 @@ class RubricParameters(RubricModel):
 class PromptLabels(RubricModel):
     criterion: str = Field(min_length=1)
     description: str = Field(min_length=1)
-    levels: str = Field(min_length=1)
     facts: str = Field(min_length=1)
     assigned_level: str = Field(min_length=1)
-    previous_justification: str = Field(min_length=1)
 
 
 class Criterion(RubricModel):
@@ -147,8 +145,8 @@ class Rubric(RubricModel):
     alert_reactions: dict[str, ExpectedReaction]
     reaction_labels: dict[ExpectedReaction, str]
     prompt_labels: PromptLabels
-    instructions: list[str] = Field(min_length=1)
-    rewrite_instruction: str = Field(min_length=1)
+    # Lo que se le pide al modelo: redactar la justificación de un nivel que ya decidieron las reglas.
+    justification_instructions: list[str] = Field(min_length=1)
     # Términos de la rúbrica que el jugador no debe ver en una justificación (sin distinguir mayúsculas).
     justification_forbidden_patterns: list[str] = Field(default_factory=list)
     criteria: list[Criterion] = Field(min_length=1)
@@ -172,7 +170,7 @@ class Rubric(RubricModel):
                 re.compile(pattern)
             except re.error as error:
                 raise ValueError(f"Invalid forbidden justification pattern {pattern!r}") from error
-        self.render("".join(self.instructions) + self.rewrite_instruction)
+        self.render("".join(self.justification_instructions))
         for criterion in self.criteria:
             for text in (criterion.description, criterion.source, *criterion.levels.values(),
                          *criterion.fallback_justifications.values()):

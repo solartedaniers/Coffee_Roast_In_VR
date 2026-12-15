@@ -1,6 +1,6 @@
 """Validación de la rúbrica contra casos con nivel esperado (eval/evaluation/cases.json).
 
-Mide sobre el mismo calificador que usa el servicio el acuerdo con el nivel esperado (exacto y a un nivel
+Mide sobre el mismo servicio (reglas + justificación del modelo) el acuerdo con el nivel esperado (exacto y a un nivel
 de distancia) y la repetibilidad, corriendo cada caso varias veces con la misma traza. También revisa que
 ninguna justificación que vería el jugador traiga nombres internos y de dónde salió cada una.
 """
@@ -13,7 +13,6 @@ from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
 from app.evaluation.contracts import EvaluationRequest, EvaluationResponse, EvaluationStatus
-from app.evaluation.rubric_grader import GradingUnavailable
 from app.evaluation.justification_guard import JustificationGuard
 from app.evaluation.rubric import CriterionId
 from app.evaluation.service import RoastEvaluationService
@@ -42,11 +41,10 @@ def load_cases(path: Path) -> list[ValidationCase]:
 
 
 class ValidationRunner:
-    def __init__(self, service: RoastEvaluationService, runs: int, retries: int = 0,
+    def __init__(self, service: RoastEvaluationService, runs: int,
                  progress: Callable[[str], None] = lambda message: None):
         self.service = service
         self.runs = runs
-        self.retries = retries
         self.progress = progress
         self.guard = JustificationGuard(service.rubric)
 
@@ -67,26 +65,14 @@ class ValidationRunner:
         return {"runs": self.runs, "plannedCases": len(cases), "summary": summary, "cases": list(results)}
 
     def _run_case(self, case: ValidationCase) -> dict:
-        responses = []
-        failures = []
-        for run in range(1, self.runs + 1):
-            response = self._evaluate(case, failures)
-            if response is not None:
-                responses.append(response)
-            self.progress(f"  corrida {run}/{self.runs}: {'ok' if response is not None else 'sin respuesta'}")
-        facts = self.service.extractor.extract(case.trace.trace())
-        return describe_case(case, responses, failures,
-                             lambda criterion_id, text: self.guard.has_internal_names(text, facts.get(criterion_id)))
-
-    def _evaluate(self, case: ValidationCase, failures: list[str]) -> EvaluationResponse | None:
         request = EvaluationRequest(trace=case.trace.trace())
-        for attempt in range(self.retries + 1):
-            try:
-                return self.service.evaluate(request)
-            except GradingUnavailable as error:
-                failures.append(str(error))
-                self.progress(f"  error (intento {attempt + 1}/{self.retries + 1}): {error}")
-        return None
+        responses = []
+        for run in range(1, self.runs + 1):
+            responses.append(self.service.evaluate(request))
+            self.progress(f"  corrida {run}/{self.runs}: ok")
+        facts = self.service.extractor.extract(case.trace.trace())
+        return describe_case(case, responses, [],
+                             lambda criterion_id, text: self.guard.has_internal_names(text, facts.get(criterion_id)))
 
 
 def describe_case(case: ValidationCase, responses: list[EvaluationResponse], failures: list[str],

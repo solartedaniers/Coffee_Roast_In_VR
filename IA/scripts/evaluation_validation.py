@@ -23,7 +23,6 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--cases", type=Path, default=DEFAULT_CASES)
     parser.add_argument("--runs", type=int, default=5)
-    parser.add_argument("--retries", type=int, default=3)
     parser.add_argument("--only", nargs="*", help="ids de los casos a correr")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
@@ -41,7 +40,7 @@ def main() -> int:
     def save(partial: dict) -> None:
         output.write_text(json.dumps(header | partial, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
-    runner = ValidationRunner(service, args.runs, args.retries, progress=lambda line: print(line, flush=True))
+    runner = ValidationRunner(service, args.runs, progress=lambda line: print(line, flush=True))
     report = header | runner.run(cases, on_case=save)
     summary = report["summary"]
     print(json.dumps({key: value for key, value in summary.items() if key != "byCriterion"}, ensure_ascii=False,

@@ -13,10 +13,14 @@ GOOD_POINTS = [(0, 108.59), (9, 110.62), (50, 120.88), (67, 124.78), (87, 128.77
                (531, 192.05), (568, 196.12), (610, 200.25), (629, 201.11), (756, 204.81)]
 
 
-def trace(**changes):
+def synthetic(**changes) -> SyntheticTrace:
     values = {"id": "case", "description": "", "duration_seconds": 756, "points": GOOD_POINTS,
               "initial_gas": 30, "gas_changes": [(604, 25)], "first_crack_second": 604} | changes
-    return SyntheticTrace(**values).trace()
+    return SyntheticTrace(**values)
+
+
+def trace(**changes):
+    return synthetic(**changes).trace()
 
 
 def facts_of(**changes):

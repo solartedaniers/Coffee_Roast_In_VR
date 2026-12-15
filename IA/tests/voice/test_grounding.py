@@ -69,6 +69,7 @@ def test_reads_every_message_from_the_messages_file():
     messages = VoiceMessages.from_file(SERVICE_ROOT / "config" / "voice_messages.json")
 
     assert messages.unavailable.startswith("No puedo responder en este momento")
+    assert messages.warming_up.startswith("Todavía me estoy preparando")
     assert all(messages.error(code) for code in VoiceErrorCode)
 
 

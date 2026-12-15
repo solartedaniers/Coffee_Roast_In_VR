@@ -217,6 +217,8 @@ Cada pregunta pasa por cuatro pasos, todos locales:
 
 Si el modelo no responde a tiempo, el jugador oye una frase fija ("No puedo responder en este momento…"). Esa frase y la de abstención están en `config/voice_messages.json` y su audio se genera al arrancar y queda guardado en `voice-cache/`, así que se oyen al instante.
 
+Mientras el servicio arranca (frases fijas, precarga de los modelos y audio de las alertas, unos 30 s en mi equipo) la voz no transcribe ni llama al modelo: responde de una vez la frase `warming_up` ("Todavía me estoy preparando…"), con estado `UNAVAILABLE`. Medí que una pregunta en medio del arranque compite por la CPU con la carga de los modelos y con Piper y no alcanza a responder en los 25 s.
+
 Límites (todos en `IA/.env`): una pregunta a la vez y 6 por minuto por jugador, audio de hasta 15 s y 600 000 bytes, y 25 s en total por pregunta (`VOICE_TOTAL_TIMEOUT_MILLIS`, menor que los 30 s que espera el backend en `AI_SERVICE_VOICE_READ_TIMEOUT_MILLIS`).
 
 ### 🗄️ Tablas nuevas

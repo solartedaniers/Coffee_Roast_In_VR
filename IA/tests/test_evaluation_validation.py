@@ -51,8 +51,9 @@ def labeled(expected, **changes):
     return ValidationCase(trace=synthetic(**changes), expected=expected)
 
 
-def runner(writer=None, runs=3):
-    return ValidationRunner(RoastEvaluationService(RUBRIC, writer or FakeWriter()), runs)
+def runner(writer=None, runs=3, clock=None):
+    service = RoastEvaluationService(RUBRIC, writer or FakeWriter())
+    return ValidationRunner(service, runs, budget_seconds=40, **({"clock": clock} if clock else {}))
 
 
 def test_measures_agreement_and_repeatability():
@@ -127,3 +128,13 @@ def test_saves_the_partial_report_after_each_case():
     assert [len(partial["cases"]) for partial in saved] == [1, 2]
     assert saved[-1] == report
     assert report["plannedCases"] == 2
+
+
+def test_times_each_full_evaluation_against_the_backend_budget():
+    ticks = iter([0, 12.34, 100, 141, 200, 230.5])
+
+    report = runner(runs=3, clock=lambda: next(ticks)).run([labeled(TOP)])
+
+    assert report["cases"][0]["seconds"] == [12.3, 41, 30.5]
+    assert report["summary"]["timing"] == {"evaluations": 3, "p50Seconds": 30.5, "p95Seconds": 40.0,
+                                           "maxSeconds": 41, "budgetSeconds": 40, "overBudget": 1}

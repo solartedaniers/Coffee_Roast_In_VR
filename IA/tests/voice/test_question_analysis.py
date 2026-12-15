@@ -3,7 +3,8 @@ import json
 import pytest
 
 from app.config import SERVICE_ROOT
-from app.voice.analysis.base import Figure, QuestionVocabulary, VocabularyMatcher, plain
+from app.voice.analysis.base import Figure, QuestionAnalysis, QuestionVocabulary, VocabularyMatcher, plain
+from app.voice.analysis.evaluation import load_cases, score
 
 VOCABULARY = QuestionVocabulary.from_file(SERVICE_ROOT / "config" / "question_vocabulary.json")
 
@@ -75,3 +76,40 @@ def test_nltk_stems_the_question_and_the_vocabulary_alike():
 
     assert analysis.analyzer == "nltk" and analysis.is_followup and not analysis.in_domain
     assert "eso" not in analysis.keywords
+
+
+class ScriptedAnalyzer:
+    name = "scripted"
+
+    def __init__(self, answers):
+        self.answers = answers
+
+    def load(self):
+        pass
+
+    def analyze(self, text):
+        topics, followup, figures = self.answers[text]
+        return QuestionAnalysis(self.name, (), (), topics, figures, followup)
+
+
+def test_scores_topics_domain_followups_and_figures_against_the_labels(tmp_path):
+    path = tmp_path / "cases.json"
+    path.write_text(json.dumps({"cases": [
+        {"id": "a", "question": "¿ya le bajo al gas?", "topics": ["gas"], "followup": False, "figures": []},
+        {"id": "b", "question": "¿y eso a 200 grados?", "topics": ["temperature"], "followup": True,
+         "figures": [[200, "celsius"]]},
+        {"id": "c", "question": "¿quién ganó?", "topics": [], "followup": False, "figures": []},
+    ]}), encoding="utf-8")
+    analyzer = ScriptedAnalyzer({
+        "¿ya le bajo al gas?": (("gas", "time"), False, ()),
+        "¿y eso a 200 grados?": (("temperature",), False, (Figure(200, "celsius"),)),
+        "¿quién ganó?": ((), False, ()),
+    })
+    ticks = iter([0, 0.002, 0, 0.004, 0, 0.006])
+
+    report = score(load_cases(path), analyzer, clock=lambda: next(ticks))
+
+    assert (report["topicPrecision"], report["topicRecall"]) == (66.7, 100.0)
+    assert (report["exactTopics"], report["domain"], report["followup"], report["figures"]) == (66.7, 100.0, 66.7, 100.0)
+    assert report["p50Millis"] == 4.0
+    assert [(m["id"], m["failed"]) for m in report["mistakes"]] == [("a", ["topics"]), ("b", ["followup"])]

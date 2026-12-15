@@ -146,6 +146,53 @@ El backend lo encuentra con `ROAST_SIMULATOR_BASE_URL` (backend en el host) o `D
 
 ---
 
+## 🧳 Levantar en otro equipo
+
+Así dejo todo listo en un equipo nuevo, por ejemplo el PC del salón. Todo corre local, así que después de instalar no necesito internet.
+
+**1. Lo que instalo**
+- Git y Docker Desktop.
+- Python 3.12.
+- Ollama, y descargo sus dos modelos:
+  ```powershell
+  ollama pull phi4-mini
+  ollama pull nomic-embed-text
+  ```
+- faster-whisper `small` y Piper con la voz `es_MX-claude-high`, en `IA/voice-runtime/`, como explica [Instalar la voz local](IA/README.md#-instalar-la-voz-local). También puedo copiar esa carpeta completa desde mi equipo.
+
+**2. Los `.env`**, a partir de cada `.env.example`. Nunca se suben:
+- `.env` en la raíz: contraseña de PostgreSQL, `APP_JWT_SECRET`, las llaves de los códigos de Unity y el correo.
+- `IA/.env`: la misma contraseña de la base, `EVALUATION_PROVIDER=ollama`, `QUESTION_ANALYZER=nltk` y `STATE_ANSWERS_ENABLED=true`.
+
+**3. Los comandos, en este orden.** Desde la raíz del repositorio:
+```powershell
+git checkout integration/local-ai
+docker compose up -d --build
+docker compose ps
+```
+Después, desde `IA/`:
+```powershell
+py -3.12 -m venv .venv
+.venv/Scripts/python -m pip install -e ".[dev,local-voice,nlp]"
+.venv/Scripts/python -c "import nltk; nltk.download(['punkt_tab', 'stopwords'], download_dir='.venv/nltk_data')"
+.venv/Scripts/python -m app.rag.ingest_cli
+.venv/Scripts/python -m app
+```
+- La ingesta solo se corre la primera vez, porque la base del equipo nuevo está vacía. Antes copio a `IA/rag-docs/` los PDFs `local-*.pdf`, que no están en git.
+- Espero el mensaje de que el servicio terminó de prepararse y abro `http://localhost:3000`.
+
+**4. Si el equipo tiene 16 GB de RAM o más**, subo estos valores en `IA/.env`. Los de `.env.example` son para 8 GB sin GPU:
+
+| Variable | 8 GB (por defecto) | 16 GB o más |
+|---|---|---|
+| `OLLAMA_NUM_CTX` | 2048 | 4096 |
+| `VOICE_RAG_TOP_K` | 2 | 3 |
+| `VOICE_GUIDE_MAX_CHARS` | 250 | 0 |
+| `OLLAMA_VOICE_NUM_PREDICT` | 300 | 400 |
+| `FASTER_WHISPER_BEAM_SIZE` | 1 | 5 |
+
+---
+
 ## 🔑 Variables de entorno
 
 Cada `.env` tiene su `.env.example` con todos los nombres; los `.env` reales nunca se suben.

@@ -551,6 +551,46 @@ El texto del nivel 3 dice "en la franja al menos el 80 % del secado, **o** cada 
 
 Sobre el tiempo: las 54 calificaciones que llamaron al modelo tardaron entre 12,4 y 33,8 s, siempre por debajo de los 40 s que espera el backend (las otras 3 son del caso en modo automático, que no llama al modelo y tarda 0 s). En 87 de las 165 justificaciones (53 %) phi4-mini no alcanzó a responder dentro de los 30 s de `EVALUATION_OLLAMA_READ_TIMEOUT_MILLIS` y el jugador vio el texto de respaldo; el nivel y la nota fueron los mismos.
 
+#### Segunda medición: corrección rápida en el secado (`rules-v2-2026-12-15`)
+
+Los dos desacuerdos de la primera medición tenían la misma causa. Si el jugador estuvo casi todo el secado fuera de la franja, las reglas lo dejaban en 1 aunque hubiera corregido el gas rápido en todas las salidas. Pedagógicamente, corregir a tiempo todas las salidas debe pesar más que el porcentaje fuera de la franja.
+
+El texto de la rúbrica ya lo dice:
+- El nivel 3 admite "**o** cada vez que se salió el jugador corrigió el gas en 20 s o menos".
+- El nivel 2 admite "**o** las correcciones llegaron entre 20 y 60 s".
+- El nivel 1 describe al jugador que corrigió tarde ("aunque haya llegado después de 60 s").
+
+Por eso el cambio mínimo es solo en el nivel 1 de `DRYING_GAS`. Ahora exige, además de "menos del 60 % en la franja", que haya alguna salida sin corregir o que la corrección más lenta pase de 60 s. Los niveles 0, 2 y 3, los demás criterios y los umbrales no cambian.
+
+| Situación (menos del 60 % en la franja) | Primera medición | Segunda medición |
+|---|---|---|
+| Corrigió todas las salidas en 20 s o menos | 1 | 3 |
+| Corrigió todas, la más lenta entre 20 y 60 s | 1 | 2 |
+| Corrigió todas, pero alguna después de 60 s | 1 | 1 |
+| Dejó alguna salida sin corregir | 1 | 1 |
+| No corrigió ninguna, o movió el gas al revés | 0 | 0 |
+
+La primera medición se queda como está (`eval/results/evaluation-rules-2026-12-15.json`). La segunda la corrí una sola vez con los mismos 19 casos, 3 corridas por caso, VS Code cerrado y phi4-mini cargado (`eval/results/evaluation-rules-v2-2026-12-15.json`):
+
+```bash
+EVALUATION_PROVIDER=ollama .venv/Scripts/python scripts/evaluation_validation.py --runs 3 --output eval/results/evaluation-rules-v2-2026-12-15.json
+```
+
+| Medida | Groq, octubre | Reglas, primera medición | Reglas, segunda medición |
+|---|---|---|---|
+| Niveles calificados | 55 (1 corrida) | 165 | 165 |
+| Acuerdo exacto | 100 % | 96,4 % | 100 % |
+| Acuerdo a ±1 nivel | 100 % | 98,2 % | 100 % |
+| Mismo nivel en todas las corridas | 100 % | 100 % | 100 % |
+| Gas en el secado (exacto) | 100 % | 88,9 % | 100 % |
+| Los otros tres criterios (exacto) | 100 % | 100 % | 100 % |
+| Desacuerdos | 0 | 2 casos | 0 |
+| De dónde salió la justificación | 50 del modelo, 2 reescritas, 3 de respaldo | 78 de phi4-mini, 87 de respaldo | 67 de phi4-mini, 98 de respaldo |
+| Tiempo por calificación (p50 / p95 / máximo) | — | 27,4 / 31,9 / 33,8 s | 30,3 / 31,2 / 32,2 s |
+| Calificaciones de más de 40 s | — | 0 de 57 | 0 de 57 |
+
+Los niveles ya coinciden con los esperados en todos los casos, igual que con Groq en octubre. Ahora los decide el código, así que dan lo mismo en cada corrida y no dependen del modelo. Las justificaciones de respaldo subieron de 87 a 98: con el nivel decidido, phi4-mini sigue sin alcanzar a redactar dentro de los 30 s en más de la mitad de los criterios.
+
 ## 🖥️ Servidor Ubuntu
 
 `AI_SERVER_ADDRESS` define en qué interfaz escucha el servicio (por defecto `127.0.0.1`). En Docker Desktop (Windows) eso basta, porque `host.docker.internal` llega al localhost del host. En un servidor Linux no: el contenedor del backend llega al host por la IP del gateway de la red de Docker, y en Linux `host.docker.internal` no existe salvo que se declare en el compose. Ahí hago esto:

@@ -34,7 +34,11 @@ def gas(**changes):
     (drying(inBandPercent=79, correctedEpisodes=1, slowestCorrectionSeconds=21), 2),
     (drying(inBandPercent=70, correctedEpisodes=1, uncorrectedEpisodes=1, slowestCorrectionSeconds=5), 2),
     (drying(inBandPercent=60, uncorrectedEpisodes=1), 2),
-    (drying(inBandPercent=59, correctedEpisodes=1, slowestCorrectionSeconds=5), 1),
+    # Con poco tiempo en la franja, corregir rápido todas las salidas pesa más que el porcentaje.
+    (drying(inBandPercent=0, correctedEpisodes=1, slowestCorrectionSeconds=20), 3),
+    (drying(inBandPercent=0, correctedEpisodes=1, slowestCorrectionSeconds=45), 2),
+    (drying(inBandPercent=0, correctedEpisodes=1, slowestCorrectionSeconds=61), 1),
+    (drying(inBandPercent=59, correctedEpisodes=1, uncorrectedEpisodes=1, slowestCorrectionSeconds=5), 1),
     (drying(inBandPercent=59, uncorrectedEpisodes=1), 0),
     # Decisión a): un solo movimiento al revés da 0 aunque casi todo el secado haya ido bien.
     (drying(inBandPercent=95, wrongDirectionChanges=1, correctedEpisodes=1, slowestCorrectionSeconds=5), 0),

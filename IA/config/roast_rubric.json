@@ -1,6 +1,6 @@
 {
   "description": "Rúbrica de las decisiones del jugador para la calificación combinada. BORRADOR: los criterios, los niveles y las fuentes los valida el autor de la tesis. Los textos usan {parametro} con los valores de parameters.",
-  "rubricVersion": "rules-2026-12-15",
+  "rubricVersion": "rules-v2-2026-12-15",
   "status": "DRAFT",
   "maxLevel": 3,
   "parameters": {
@@ -103,7 +103,8 @@
           [{"fact": "inBandPercent", "op": "lt", "param": "dryingInBandLow"}, {"fact": "correctedEpisodes", "op": "eq", "value": 0}]
         ],
         "1": [
-          [{"fact": "inBandPercent", "op": "lt", "param": "dryingInBandLow"}]
+          [{"fact": "inBandPercent", "op": "lt", "param": "dryingInBandLow"}, {"fact": "uncorrectedEpisodes", "op": "gt", "value": 0}],
+          [{"fact": "inBandPercent", "op": "lt", "param": "dryingInBandLow"}, {"fact": "slowestCorrectionSeconds", "op": "gt", "param": "dryingSlowCorrectionSeconds"}]
         ],
         "2": [
           [{"fact": "inBandPercent", "op": "lt", "param": "dryingInBandHigh"}, {"fact": "uncorrectedEpisodes", "op": "gt", "value": 0}],

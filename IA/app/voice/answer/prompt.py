@@ -71,7 +71,7 @@ class VoiceAnswerPromptBuilder:
               passages: list[RetrievedPassage], history: list[ConversationTurn]) -> AnswerPrompt:
         level = level or KnowledgeLevel.INTERMEDIATE
         identified = {f"{SOURCE_ID_PREFIX}{index}": passage for index, passage in enumerate(passages, start=1)}
-        state_text = "\n".join(f"- {line}" for line in self._state_lines(state))
+        state_text = "\n".join(f"- {line}" for line in self.state_lines(state))
         user = "\n\n".join([
             f"ESTADO DEL TUESTE [{ROAST_SOURCE_ID}]:\n" + state_text,
             *([f"GUÍA DEL SIMULADOR [{GUIDE_SOURCE_ID}] (lo que la web le enseña al jugador):\n{self.guide_text}"]
@@ -85,7 +85,8 @@ class VoiceAnswerPromptBuilder:
         return AnswerPrompt(system, user, identified, question, state_text, self.guide_text)
 
     @staticmethod
-    def _state_lines(state: RoastState) -> list[str]:
+    def state_lines(state: RoastState) -> list[str]:
+        """El estado del tueste tal como lo ve el modelo; también es la evidencia de las respuestas directas."""
         lines = [
             f"Tiempo transcurrido: {duration_text(state.elapsed_seconds)}.",
             f"Temperatura del grano: {state.bean_temperature:.1f} °C "

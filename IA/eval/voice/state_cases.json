@@ -1,0 +1,125 @@
+{
+ "description": "Preguntas de estado de eval/voice/analysis_cases.json con un roastState fijo. Las demás preguntas de esa lista se corren con el estado 'development' y todas deben pasar al modelo.",
+ "otherQuestionsState": "development",
+ "states": {
+  "drying": {
+   "elapsedSeconds": 150,
+   "beanTemperature": 140.4,
+   "firstCrackReached": false,
+   "chargeTemperature": 190,
+   "heatLevelPercent": 60,
+   "temperatureRisePerMinute": 14.0
+  },
+  "maillard": {
+   "elapsedSeconds": 430,
+   "beanTemperature": 185.6,
+   "firstCrackReached": false,
+   "targetTemperature": 210,
+   "chargeTemperature": 190,
+   "heatLevelPercent": 40,
+   "temperatureRisePerMinute": 11.5
+  },
+  "development": {
+   "elapsedSeconds": 624,
+   "beanTemperature": 204.4,
+   "firstCrackReached": true,
+   "firstCrackElapsedSeconds": 560,
+   "targetTemperature": 210,
+   "chargeTemperature": 190,
+   "heatLevelPercent": 20,
+   "temperatureRisePerMinute": 6.0
+  }
+ },
+ "cases": [
+  {
+   "question": "q03",
+   "state": "development",
+   "expected": "answer",
+   "intent": "remaining",
+   "text": "Te faltan 6 °C para tu objetivo de 210 °C.",
+   "why": "después del primer crack hay objetivo en roastState"
+  },
+  {
+   "question": "q03",
+   "state": "maillard",
+   "expected": "model",
+   "why": "antes del primer crack no hay un dato de cuánto falta que no sea inventado"
+  },
+  {
+   "question": "q10",
+   "state": "maillard",
+   "expected": "model",
+   "why": "pide un juicio (muy caliente), no un dato"
+  },
+  {
+   "question": "q31",
+   "state": "maillard",
+   "expected": "model",
+   "why": "trae una cifra y pide consejo (voy bien)"
+  },
+  {
+   "question": "q50",
+   "state": "drying",
+   "expected": "answer",
+   "intent": "phase",
+   "text": "Vas en la fase de secado. El grano está a 140 °C.",
+   "why": "fase por los umbrales del prompt"
+  },
+  {
+   "question": "q50",
+   "state": "development",
+   "expected": "answer",
+   "intent": "phase",
+   "text": "Vas en la fase de desarrollo, después del primer crack. El grano está a 204 °C.",
+   "why": "después del primer crack"
+  },
+  {
+   "question": "q51",
+   "state": "maillard",
+   "expected": "answer",
+   "intent": "drying_done",
+   "text": "Sí, ya pasaste el secado. Vas en la fase de Maillard.",
+   "why": "ya pasó el secado: lo confirma y dice en qué fase va"
+  },
+  {
+   "question": "q51",
+   "state": "drying",
+   "expected": "answer",
+   "intent": "drying_done",
+   "text": "Todavía no, sigues en el secado.",
+   "why": "todavía está en el secado"
+  },
+  {
+   "question": "q52",
+   "state": "development",
+   "expected": "answer",
+   "intent": "elapsed",
+   "text": "Llevas 10 minutos y 24 segundos.",
+   "why": "tiempo transcurrido de roastState"
+  },
+  {
+   "question": "q53",
+   "state": "maillard",
+   "expected": "answer",
+   "intent": "bean_temperature",
+   "text": "El grano está a 186 °C.",
+   "why": "temperatura del grano de roastState"
+  },
+  {
+   "question": "q54",
+   "state": "drying",
+   "expected": "answer",
+   "intent": "phase",
+   "text": "Vas en la fase de secado. El grano está a 140 °C.",
+   "why": "cómo voy = en qué fase"
+  },
+  {
+   "question": "q54",
+   "state": "development",
+   "expected": "answer",
+   "intent": "phase",
+   "text": "Vas en la fase de desarrollo, después del primer crack. El grano está a 204 °C.",
+   "why": "cómo voy = en qué fase"
+  }
+ ]
+}

@@ -90,6 +90,10 @@ class Settings(BaseSettings):
     question_vocabulary_file: Path = SERVICE_ROOT / "config" / "question_vocabulary.json"
     question_spacy_model: str = "es_core_news_sm"
     question_nltk_language: str = "spanish"
+    # Con un analizador elegido, responde sin el modelo las preguntas simples del estado ("¿cuánto llevo?").
+    state_answers_enabled: bool = True
+    state_questions_file: Path = SERVICE_ROOT / "config" / "state_questions.json"
+    state_answers_file: Path = SERVICE_ROOT / "config" / "state_answers.json"
     # Lectura en voz alta de la nota y la retroalimentación al terminar el tueste en Unity. Con el tope de
     # audio de salida (3 MB, unos 68 s a 22 kHz) caben de sobra 700 caracteres.
     voice_speech_max_chars: int = Field(default=700, gt=0)

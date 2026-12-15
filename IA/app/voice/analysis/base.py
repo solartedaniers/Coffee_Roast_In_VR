@@ -95,3 +95,6 @@ class QuestionAnalyzer(Protocol):
         """Carga el modelo o los datos; lanza una excepción si no están instalados."""
 
     def analyze(self, text: str) -> QuestionAnalysis: ...
+
+    def normalize(self, text: str) -> list[str]:
+        """Las palabras de un texto como quedan en QuestionAnalysis.lemmas (lemas o raíces)."""

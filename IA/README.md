@@ -333,6 +333,28 @@ La precisión no bajó: los términos nuevos no hicieron que ninguna de las 6 pr
 
 Me quedo con **NLTK** como analizador. En la v2 gana en todas las medidas de temas, reconoce las 5 preguntas de fase y estado que va a responder el siguiente paso, tarda menos de 1 ms y no necesita descargar un modelo, solo los datos de Punkt y las stopwords. Su punto débil son las raíces que chocan ("para" y "parar" quedan las dos en "par"); en esta lista no causó errores en la v2.
 
+### ⚡ Respuestas directas del estado del tueste
+
+Con un analizador elegido (`QUESTION_ANALYZER=nltk`, el que recomiendo) y `STATE_ANSWERS_ENABLED=true`, las preguntas simples sobre el estado del tueste se responden sin el RAG ni `phi4-mini`, solo con los datos de `roastState` que manda Unity: temperatura del grano, fase, si ya pasó el secado, gas, tiempo transcurrido, primer crack y cuánto falta para el objetivo.
+
+- 🎯 **Solo si está seguro:** la pregunta tiene que coincidir con una sola intención de `config/state_questions.json` y su tema tiene que ser el que detecta el analizador. Además no puede traer cifras, pedir consejo ("por qué", "debo", "está bien", "es normal"…) ni depender de la respuesta anterior, y el dato tiene que venir en `roastState`. Si algo de eso falla, la pregunta sigue al RAG y al modelo como siempre. Por ejemplo, "¿cuánto le falta?" antes del primer crack va al modelo, porque no hay un dato de cuánto falta que no sea inventado.
+- 📝 **Frases:** salen de `config/state_answers.json`, con espacios para los valores ("El grano está a {temperature} °C."). Antes de responder reviso que cada cifra esté en el estado del tueste, igual que con las respuestas del modelo.
+- 🔌 **Contrato:** no cambia. La respuesta sale `ANSWERED`, sin citas y con `providers.answer = "roast-state"`.
+
+Medición (`scripts/state_answers_report.py`, resultado en `eval/results/state-answers.json`). Uso las preguntas de estado de `eval/voice/analysis_cases.json` con tres estados fijos (secado, Maillard y desarrollo), definidos en `eval/voice/state_cases.json`. Las demás preguntas de la lista se corren con el estado de desarrollo y todas deben pasar al modelo:
+
+| Medida | Resultado |
+|---|---|
+| Preguntas de estado que se esperaba responder | 9 |
+| Respondidas bien, con la frase exacta esperada | 9 |
+| Pasaron al modelo sin necesidad | 0 |
+| Preguntas que debían ir al modelo | 49 |
+| Pasaron al modelo | 49 |
+| Respuestas equivocadas | 0 |
+| Tiempo por pregunta (p50 / p95) | 0,4 / 0,8 ms |
+
+Frente a los 16–20 s que tarda `phi4-mini` en responder una pregunta por voz, estas preguntas se contestan en menos de 1 ms más la voz de Piper. La lista no tiene preguntas del gas actual ni de "¿ya sonó el crack?": esas dos intenciones están probadas en los tests, pero no entran en esta medición.
+
 ## Alertas proactivas
 
 Durante el tueste el asistente también habla por su cuenta, como un profesor al lado: carga fuera de rango, subida muy rápida o muy lenta, estancamiento, tueste lento o largo, primer crack, desarrollo y riesgo de quemado. Las reglas no corren aquí: armo un paquete por nivel con las reglas como datos, la frase del nivel y su audio ya sintetizado, y Unity lo descarga al empezar el tueste y lo evalúa localmente cada segundo. Así no hay latencia de red, funciona sin WiFi y cada frase se sintetiza una sola vez. El contrato y la especificación del evaluador para Unity están en [docs/unity-proactive-alerts-contract.md](docs/unity-proactive-alerts-contract.md).

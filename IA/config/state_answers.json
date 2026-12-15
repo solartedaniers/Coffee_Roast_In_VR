@@ -1,0 +1,20 @@
+{
+  "elapsed": "Llevas {elapsed}.",
+  "remaining": "Te faltan {gap} °C para tu objetivo de {target} °C.",
+  "remaining_reached": "Ya llegaste a tu objetivo de {target} °C; el grano está a {temperature} °C.",
+  "bean_temperature": "El grano está a {temperature} °C.",
+  "phase": "Vas en la fase de {phase}. El grano está a {temperature} °C.",
+  "drying_done": "Sí, ya pasaste el secado. Vas en la fase de {phase}.",
+  "drying_pending": "Todavía no, sigues en el secado.",
+  "gas": "Tienes el gas al {gas} %.",
+  "first_crack_at": "Sí, el primer crack sonó a los {first_crack}.",
+  "first_crack_reached": "Sí, ya sonó el primer crack.",
+  "first_crack_pending": "Todavía no ha sonado el primer crack. El grano está a {temperature} °C.",
+  "duration": "{minutes} minutos y {seconds} segundos",
+  "phases": {
+    "drying": "secado",
+    "maillard": "Maillard",
+    "development": "desarrollo, después del primer crack",
+    "second_crack": "segundo crack"
+  }
+}

@@ -305,6 +305,34 @@ Primera medición, con la lista y el vocabulario cerrados antes de correrla y si
   - **Fase y estado:** de las 5 preguntas, los dos reconocieron solo "¿en qué fase voy?" y "¿cómo voy?". "¿cuánto llevo?", "¿a cuánto está el grano?" y "¿ya pasé el secado?" no dicen ninguna palabra del vocabulario de su tema.
 - **Tiempo:** los dos tardan pocos milisegundos por pregunta, nada frente a los 16–20 s del modelo.
 
+#### Segunda medición: vocabulario v2
+
+Después de la primera medición mejoré el vocabulario solo para los fallos que encontré. Las preguntas y sus etiquetas no cambiaron. La primera medición sigue en `eval/results/question-analysis.json` (vocabulario del commit `56030e3`) y la segunda está en `eval/results/question-analysis-v2.json`.
+
+Qué agregué al vocabulario:
+
+- **Preguntas de estado:** "cuánto llevo" (tiempo), "a cuánto está" (temperatura) y "ya pasé" (fase).
+- **Verbos que spaCy etiqueta como sustantivo o adjetivo:** "saco" y "descargo" en descarga, "cargo" en carga.
+- **Otros términos:**
+  - "apagar" en descarga.
+  - "al principio" en carga.
+  - "le bajo" y "le subo" en gas, porque en el simulador lo único que el jugador sube o baja es el gas.
+
+| Medida | spaCy v1 | spaCy v2 | NLTK v1 | NLTK v2 |
+|---|---|---|---|---|
+| Precisión de temas | 94,7 % | 95,9 % | 93,8 % | 94,5 % |
+| Recall de temas | 62,1 % | 81,0 % | 77,6 % | 89,7 % |
+| Temas exactos | 61,1 % | 77,8 % | 70,4 % | 83,3 % |
+| Dentro o fuera del tueste | 77,8 % | 88,9 % | 87,0 % | 94,4 % |
+| Seguimiento | 88,9 % | 88,9 % | 90,7 % | 90,7 % |
+| Cifras | 100 % | 100 % | 100 % | 100 % |
+| Preguntas de fase y estado bien (de 5) | 2 | 4 | 2 | 5 |
+| p50 / p95 | 4,6 / 6,4 ms | 2,3 / 3,5 ms | 0,9 / 1,2 ms | 0,3 / 0,4 ms |
+
+La precisión no bajó: los términos nuevos no hicieron que ninguna de las 6 preguntas fuera del tueste pareciera del tueste. Lo que sigue fallando es lo que no se puede sacar de las palabras: "¿y si lo dejo hasta 215?", "¿lo pongo en 40 o en 50 %?" y "¿qué hago si se me pasa de 220?", donde el tema solo se entiende por la cifra o por la conversación. spaCy además se queda sin "¿se me estancó o qué?" y sin el secado en "¿ya pasé el secado?", porque en esas frases lematiza distinto que en el vocabulario. Las diferencias de tiempo entre las dos mediciones son ruido de la máquina: el código del análisis no cambió.
+
+Me quedo con **NLTK** como analizador. En la v2 gana en todas las medidas de temas, reconoce las 5 preguntas de fase y estado que va a responder el siguiente paso, tarda menos de 1 ms y no necesita descargar un modelo, solo los datos de Punkt y las stopwords. Su punto débil son las raíces que chocan ("para" y "parar" quedan las dos en "par"); en esta lista no causó errores en la v2.
+
 ## Alertas proactivas
 
 Durante el tueste el asistente también habla por su cuenta, como un profesor al lado: carga fuera de rango, subida muy rápida o muy lenta, estancamiento, tueste lento o largo, primer crack, desarrollo y riesgo de quemado. Las reglas no corren aquí: armo un paquete por nivel con las reglas como datos, la frase del nivel y su audio ya sintetizado, y Unity lo descarga al empezar el tueste y lo evalúa localmente cada segundo. Así no hay latencia de red, funciona sin WiFi y cada frase se sintetiza una sola vez. El contrato y la especificación del evaluador para Unity están en [docs/unity-proactive-alerts-contract.md](docs/unity-proactive-alerts-contract.md).

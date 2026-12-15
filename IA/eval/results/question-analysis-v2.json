@@ -1,0 +1,544 @@
+{
+ "reports": [
+  {
+   "analyzer": "spacy",
+   "cases": 54,
+   "topicPrecision": 95.9,
+   "topicRecall": 81.0,
+   "exactTopics": 77.8,
+   "domain": 88.9,
+   "followup": 88.9,
+   "figures": 100.0,
+   "p50Millis": 2.3,
+   "p95Millis": 3.5,
+   "mistakes": [
+    {
+     "id": "q02",
+     "question": "¿le subo al fuego o así está bien?",
+     "failed": [
+      "followup"
+     ],
+     "expectedTopics": [
+      "gas"
+     ],
+     "topics": [
+      "gas"
+     ],
+     "followup": true,
+     "figures": []
+    },
+    {
+     "id": "q05",
+     "question": "¿cuándo es que suena el crack?",
+     "failed": [
+      "topics"
+     ],
+     "expectedTopics": [
+      "first_crack",
+      "time"
+     ],
+     "topics": [
+      "first_crack"
+     ],
+     "followup": false,
+     "figures": []
+    },
+    {
+     "id": "q07",
+     "question": "¿eso que sonó fue el primer crack?",
+     "failed": [
+      "followup"
+     ],
+     "expectedTopics": [
+      "first_crack"
+     ],
+     "topics": [
+      "first_crack"
+     ],
+     "followup": true,
+     "figures": []
+    },
+    {
+     "id": "q09",
+     "question": "¿lo saco ya o lo dejo otro ratico?",
+     "failed": [
+      "topics"
+     ],
+     "expectedTopics": [
+      "discharge",
+      "time"
+     ],
+     "topics": [
+      "discharge"
+     ],
+     "followup": false,
+     "figures": []
+    },
+    {
+     "id": "q13",
+     "question": "¿por qué no sube la temperatura?",
+     "failed": [
+      "topics"
+     ],
+     "expectedTopics": [
+      "rate_of_rise",
+      "temperature"
+     ],
+     "topics": [
+      "temperature"
+     ],
+     "followup": false,
+     "figures": []
+    },
+    {
+     "id": "q14",
+     "question": "¿se me estancó o qué?",
+     "failed": [
+      "topics",
+      "domain"
+     ],
+     "expectedTopics": [
+      "rate_of_rise"
+     ],
+     "topics": [],
+     "followup": false,
+     "figures": []
+    },
+    {
+     "id": "q16",
+     "question": "¿qué es eso del desarrollo?",
+     "failed": [
+      "followup"
+     ],
+     "expectedTopics": [
+      "development"
+     ],
+     "topics": [
+      "development"
+     ],
+     "followup": true,
+     "figures": []
+    },
+    {
+     "id": "q19",
+     "question": "¿ya se está poniendo amarillo, eso es normal?",
+     "failed": [
+      "followup"
+     ],
+     "expectedTopics": [
+      "drying"
+     ],
+     "topics": [
+      "drying"
+     ],
+     "followup": true,
+     "figures": []
+    },
+    {
+     "id": "q20",
+     "question": "¿cuándo se acaba el secado?",
+     "failed": [
+      "topics",
+      "domain"
+     ],
+     "expectedTopics": [
+      "drying",
+      "time"
+     ],
+     "topics": [],
+     "followup": false,
+     "figures": []
+    },
+    {
+     "id": "q23",
+     "question": "¿ese olor a pan es normal?",
+     "failed": [
+      "followup"
+     ],
+     "expectedTopics": [
+      "maillard"
+     ],
+     "topics": [
+      "maillard"
+     ],
+     "followup": true,
+     "figures": []
+    },
+    {
+     "id": "q26",
+     "question": "¿y si lo dejo hasta 215?",
+     "failed": [
+      "topics",
+      "domain"
+     ],
+     "expectedTopics": [
+      "temperature"
+     ],
+     "topics": [],
+     "followup": true,
+     "figures": [
+      [
+       215.0,
+       null
+      ]
+     ]
+    },
+    {
+     "id": "q27",
+     "question": "entonces ¿le bajo o no?",
+     "failed": [
+      "topics",
+      "domain"
+     ],
+     "expectedTopics": [
+      "gas"
+     ],
+     "topics": [],
+     "followup": true,
+     "figures": []
+    },
+    {
+     "id": "q29",
+     "question": "¿lo pongo en 40 o en 50 %?",
+     "failed": [
+      "topics",
+      "domain"
+     ],
+     "expectedTopics": [
+      "gas"
+     ],
+     "topics": [],
+     "followup": false,
+     "figures": [
+      [
+       40.0,
+       null
+      ],
+      [
+       50.0,
+       "percent"
+      ]
+     ]
+    },
+    {
+     "id": "q30",
+     "question": "¿qué hago si se me pasa de 220?",
+     "failed": [
+      "topics",
+      "domain"
+     ],
+     "expectedTopics": [
+      "temperature"
+     ],
+     "topics": [],
+     "followup": false,
+     "figures": [
+      [
+       220.0,
+       null
+      ]
+     ]
+    },
+    {
+     "id": "q43",
+     "question": "¿y el segundo crack qué tan lejos está?",
+     "failed": [
+      "topics"
+     ],
+     "expectedTopics": [
+      "defects",
+      "time"
+     ],
+     "topics": [
+      "defects",
+      "first_crack",
+      "time"
+     ],
+     "followup": true,
+     "figures": []
+    },
+    {
+     "id": "q44",
+     "question": "¿esto todavía está crudo?",
+     "failed": [
+      "followup"
+     ],
+     "expectedTopics": [
+      "defects"
+     ],
+     "topics": [
+      "defects"
+     ],
+     "followup": true,
+     "figures": []
+    },
+    {
+     "id": "q45",
+     "question": "¿qué tan rápido debe subir por minuto?",
+     "failed": [
+      "topics"
+     ],
+     "expectedTopics": [
+      "rate_of_rise"
+     ],
+     "topics": [
+      "rate_of_rise",
+      "time"
+     ],
+     "followup": false,
+     "figures": []
+    },
+    {
+     "id": "q51",
+     "question": "¿ya pasé el secado?",
+     "failed": [
+      "topics"
+     ],
+     "expectedTopics": [
+      "drying",
+      "roast_phase"
+     ],
+     "topics": [
+      "roast_phase"
+     ],
+     "followup": false,
+     "figures": []
+    }
+   ]
+  },
+  {
+   "analyzer": "nltk",
+   "cases": 54,
+   "topicPrecision": 94.5,
+   "topicRecall": 89.7,
+   "exactTopics": 83.3,
+   "domain": 94.4,
+   "followup": 90.7,
+   "figures": 100.0,
+   "p50Millis": 0.3,
+   "p95Millis": 0.4,
+   "mistakes": [
+    {
+     "id": "q02",
+     "question": "¿le subo al fuego o así está bien?",
+     "failed": [
+      "topics",
+      "followup"
+     ],
+     "expectedTopics": [
+      "gas"
+     ],
+     "topics": [
+      "gas",
+      "rate_of_rise"
+     ],
+     "followup": true,
+     "figures": []
+    },
+    {
+     "id": "q05",
+     "question": "¿cuándo es que suena el crack?",
+     "failed": [
+      "topics"
+     ],
+     "expectedTopics": [
+      "first_crack",
+      "time"
+     ],
+     "topics": [
+      "first_crack"
+     ],
+     "followup": false,
+     "figures": []
+    },
+    {
+     "id": "q07",
+     "question": "¿eso que sonó fue el primer crack?",
+     "failed": [
+      "followup"
+     ],
+     "expectedTopics": [
+      "first_crack"
+     ],
+     "topics": [
+      "first_crack"
+     ],
+     "followup": true,
+     "figures": []
+    },
+    {
+     "id": "q09",
+     "question": "¿lo saco ya o lo dejo otro ratico?",
+     "failed": [
+      "topics"
+     ],
+     "expectedTopics": [
+      "discharge",
+      "time"
+     ],
+     "topics": [
+      "discharge"
+     ],
+     "followup": false,
+     "figures": []
+    },
+    {
+     "id": "q16",
+     "question": "¿qué es eso del desarrollo?",
+     "failed": [
+      "followup"
+     ],
+     "expectedTopics": [
+      "development"
+     ],
+     "topics": [
+      "development"
+     ],
+     "followup": true,
+     "figures": []
+    },
+    {
+     "id": "q19",
+     "question": "¿ya se está poniendo amarillo, eso es normal?",
+     "failed": [
+      "followup"
+     ],
+     "expectedTopics": [
+      "drying"
+     ],
+     "topics": [
+      "drying"
+     ],
+     "followup": true,
+     "figures": []
+    },
+    {
+     "id": "q20",
+     "question": "¿cuándo se acaba el secado?",
+     "failed": [
+      "topics"
+     ],
+     "expectedTopics": [
+      "drying",
+      "time"
+     ],
+     "topics": [
+      "drying"
+     ],
+     "followup": false,
+     "figures": []
+    },
+    {
+     "id": "q26",
+     "question": "¿y si lo dejo hasta 215?",
+     "failed": [
+      "topics",
+      "domain"
+     ],
+     "expectedTopics": [
+      "temperature"
+     ],
+     "topics": [],
+     "followup": true,
+     "figures": [
+      [
+       215.0,
+       null
+      ]
+     ]
+    },
+    {
+     "id": "q29",
+     "question": "¿lo pongo en 40 o en 50 %?",
+     "failed": [
+      "topics",
+      "domain"
+     ],
+     "expectedTopics": [
+      "gas"
+     ],
+     "topics": [],
+     "followup": false,
+     "figures": [
+      [
+       40.0,
+       null
+      ],
+      [
+       50.0,
+       "percent"
+      ]
+     ]
+    },
+    {
+     "id": "q30",
+     "question": "¿qué hago si se me pasa de 220?",
+     "failed": [
+      "topics",
+      "domain"
+     ],
+     "expectedTopics": [
+      "temperature"
+     ],
+     "topics": [],
+     "followup": false,
+     "figures": [
+      [
+       220.0,
+       null
+      ]
+     ]
+    },
+    {
+     "id": "q43",
+     "question": "¿y el segundo crack qué tan lejos está?",
+     "failed": [
+      "topics"
+     ],
+     "expectedTopics": [
+      "defects",
+      "time"
+     ],
+     "topics": [
+      "defects",
+      "first_crack",
+      "time"
+     ],
+     "followup": true,
+     "figures": []
+    },
+    {
+     "id": "q44",
+     "question": "¿esto todavía está crudo?",
+     "failed": [
+      "followup"
+     ],
+     "expectedTopics": [
+      "defects"
+     ],
+     "topics": [
+      "defects"
+     ],
+     "followup": true,
+     "figures": []
+    },
+    {
+     "id": "q45",
+     "question": "¿qué tan rápido debe subir por minuto?",
+     "failed": [
+      "topics"
+     ],
+     "expectedTopics": [
+      "rate_of_rise"
+     ],
+     "topics": [
+      "rate_of_rise",
+      "time"
+     ],
+     "followup": false,
+     "figures": []
+    }
+   ]
+  }
+ ]
+}

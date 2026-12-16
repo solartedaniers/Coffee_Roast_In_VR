@@ -77,7 +77,7 @@ def build_feedback_provider(settings: Settings, http: BoundedHttpClient) -> Olla
         keep_alive=settings.ollama_keep_alive_value, temperature=settings.ollama_temperature,
         num_predict=settings.ollama_num_predict, num_ctx=settings.ollama_num_ctx,
         connect_timeout_seconds=seconds(settings.ollama_connect_timeout_millis),
-        read_timeout_seconds=seconds(settings.ollama_read_timeout_millis)))
+        read_timeout_seconds=seconds(settings.ollama_read_timeout_millis), num_thread=settings.ollama_num_thread))
 
 
 def provider_configuration(settings: Settings) -> str:
@@ -151,14 +151,16 @@ def build_justification_writer(settings: Settings, http: BoundedHttpClient) -> J
         keep_alive=settings.ollama_keep_alive_value, temperature=settings.evaluation_ollama_temperature,
         seed=settings.evaluation_ollama_seed, num_predict=settings.evaluation_ollama_num_predict,
         num_ctx=settings.ollama_num_ctx, connect_timeout_seconds=seconds(settings.ollama_connect_timeout_millis),
-        read_timeout_seconds=seconds(settings.evaluation_ollama_read_timeout_millis)))
+        read_timeout_seconds=seconds(settings.evaluation_ollama_read_timeout_millis),
+        num_thread=settings.ollama_num_thread))
 
 
 def build_preloader(settings: Settings, http: BoundedHttpClient, embeddings: OllamaEmbeddings,
                     voice: VoiceAssistantService) -> LocalModelPreloader:
     ollama = OllamaPreload(
         settings.ollama_base_url, settings.ollama_model, settings.ollama_keep_alive_value, settings.ollama_num_ctx,
-        HttpTimeout(seconds(settings.ollama_connect_timeout_millis), seconds(settings.ollama_read_timeout_millis)))
+        HttpTimeout(seconds(settings.ollama_connect_timeout_millis), seconds(settings.ollama_read_timeout_millis)),
+        settings.ollama_num_thread)
     return LocalModelPreloader(http, ollama, embeddings, voice.pipeline.transcription.transcriber,
                                voice.pipeline.analyzer)
 

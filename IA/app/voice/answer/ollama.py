@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from pydantic import ValidationError
 
 from app.net.bounded_http import BoundedHttpClient, HttpTimeout, RemoteServiceError
+from app.ollama_load import model_load_options
 from app.voice.answer.base import ANSWER_SCHEMA, AnswerUnavailable, ModelAnswer
 from app.voice.answer.prompt import AnswerPrompt
 
@@ -20,6 +21,7 @@ class OllamaAnswerOptions:
     num_ctx: int
     connect_timeout_seconds: float
     read_timeout_seconds: float
+    num_thread: int = 0
 
 
 class OllamaVoiceAnswerer:
@@ -38,7 +40,7 @@ class OllamaVoiceAnswerer:
             "keep_alive": self.options.keep_alive,
             "format": ANSWER_SCHEMA,
             "options": {"temperature": self.options.temperature, "num_predict": self.options.num_predict,
-                        "num_ctx": self.options.num_ctx},
+                        **model_load_options(self.options.num_ctx, self.options.num_thread)},
         }
 
     def answer(self, prompt: AnswerPrompt, time_budget_seconds: float) -> ModelAnswer:

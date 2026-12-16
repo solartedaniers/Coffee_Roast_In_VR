@@ -2,6 +2,7 @@ import logging
 from dataclasses import dataclass
 
 from app.net.bounded_http import BoundedHttpClient, HttpTimeout, RemoteServiceError
+from app.ollama_load import model_load_options
 from app.rag.embeddings import EmbeddingError, OllamaEmbeddings
 from app.voice.analysis.base import QuestionAnalyzer
 from app.voice.transcription.base import TranscriptionUnavailable
@@ -20,6 +21,7 @@ class OllamaPreload:
     keep_alive: str | int
     num_ctx: int
     timeout: HttpTimeout
+    num_thread: int = 0
 
 
 class LocalModelPreloader:
@@ -36,9 +38,9 @@ class LocalModelPreloader:
 
     def preload(self) -> None:
         if self.ollama is not None:
-            # Sin prompt, Ollama solo carga el modelo; con el mismo num_ctx para que no lo recargue después.
+            # Sin prompt, Ollama solo carga el modelo; con las mismas opciones de carga para que no lo recargue después.
             body = {"model": self.ollama.model, "keep_alive": self.ollama.keep_alive,
-                    "options": {"num_ctx": self.ollama.num_ctx}}
+                    "options": model_load_options(self.ollama.num_ctx, self.ollama.num_thread)}
             try:
                 self.http.post_json(self.ollama.base_url.rstrip("/") + GENERATE_ENDPOINT, body, {}, self.ollama.timeout)
             except RemoteServiceError as error:

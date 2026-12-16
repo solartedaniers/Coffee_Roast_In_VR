@@ -1,4 +1,4 @@
-"""Dobles de prueba de los tests de voz: nunca llaman a Groq, Azure, Piper ni Whisper."""
+"""Dobles de prueba de los tests de voz: nunca llaman a Ollama, Piper ni Whisper."""
 
 
 class FakeClock:

@@ -12,18 +12,20 @@ class EmbeddingError(Exception):
 class OllamaEmbeddings:
     """Embeddings de Ollama con el mismo modelo con que se indexó rag_document_chunks."""
 
-    def __init__(self, http: BoundedHttpClient, base_url: str, model: str, dimensions: int, timeout: HttpTimeout):
+    def __init__(self, http: BoundedHttpClient, base_url: str, model: str, dimensions: int, timeout: HttpTimeout,
+                 keep_alive: str | int):
         self.http = http
         self.url = base_url.rstrip("/") + EMBED_ENDPOINT
         self.model = model
         self.dimensions = dimensions
         self.timeout = timeout
+        self.keep_alive = keep_alive
 
     def embed(self, texts: list[str]) -> list[list[float]]:
         if not texts:
             return []
         try:
-            result = self.http.post_json(self.url, {"model": self.model, "input": texts}, {}, self.timeout)
+            result = self.http.post_json(self.url, {"model": self.model, "input": texts, "keep_alive": self.keep_alive}, {}, self.timeout)
         except RemoteServiceError as error:
             raise EmbeddingError(str(error)) from error
         vectors = result.get("embeddings") if isinstance(result, dict) else None

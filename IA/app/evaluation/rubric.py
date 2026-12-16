@@ -32,8 +32,37 @@ class ExpectedReaction(StrEnum):
     DISCHARGE = "DISCHARGE"
 
 
+class RuleOperator(StrEnum):
+    LT = "lt"
+    LE = "le"
+    GT = "gt"
+    GE = "ge"
+    EQ = "eq"
+    IS_NULL = "isNull"
+
+
 class RubricModel(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, frozen=True, extra="forbid")
+
+
+class RuleCondition(RubricModel):
+    """Compara un hecho con un parámetro de la rúbrica (param) o con un valor fijo (value)."""
+
+    fact: str = Field(min_length=1)
+    op: RuleOperator
+    param: str | None = None
+    value: bool | float | None = None
+
+    @model_validator(mode="after")
+    def has_one_target(self) -> "RuleCondition":
+        targets = (self.param is not None) + (self.value is not None)
+        if targets != (0 if self.op is RuleOperator.IS_NULL else 1):
+            raise ValueError(f"Condition on {self.fact}: {self.op} needs exactly one of param or value")
+        return self
+
+
+# Cada nivel: alternativas (basta una) formadas por condiciones (todas deben cumplirse).
+LevelRule = list[list[RuleCondition]]
 
 
 class RubricParameters(RubricModel):
@@ -89,10 +118,8 @@ class RubricParameters(RubricModel):
 class PromptLabels(RubricModel):
     criterion: str = Field(min_length=1)
     description: str = Field(min_length=1)
-    levels: str = Field(min_length=1)
     facts: str = Field(min_length=1)
     assigned_level: str = Field(min_length=1)
-    previous_justification: str = Field(min_length=1)
 
 
 class Criterion(RubricModel):
@@ -104,6 +131,9 @@ class Criterion(RubricModel):
     levels: dict[int, str]
     # Lo que ve el jugador si el modelo no da una justificación legible para él.
     fallback_justifications: dict[int, str]
+    # Se revisan de peor a mejor nivel y gana el primero que se cumple; el nivel máximo va vacío y es el que
+    # queda si no se cumple ninguno de los anteriores.
+    level_rules: dict[int, LevelRule]
 
 
 class Rubric(RubricModel):
@@ -115,8 +145,8 @@ class Rubric(RubricModel):
     alert_reactions: dict[str, ExpectedReaction]
     reaction_labels: dict[ExpectedReaction, str]
     prompt_labels: PromptLabels
-    instructions: list[str] = Field(min_length=1)
-    rewrite_instruction: str = Field(min_length=1)
+    # Lo que se le pide al modelo: redactar la justificación de un nivel que ya decidieron las reglas.
+    justification_instructions: list[str] = Field(min_length=1)
     # Términos de la rúbrica que el jugador no debe ver en una justificación (sin distinguir mayúsculas).
     justification_forbidden_patterns: list[str] = Field(default_factory=list)
     criteria: list[Criterion] = Field(min_length=1)
@@ -132,6 +162,7 @@ class Rubric(RubricModel):
                 raise ValueError(f"{criterion.id}: levels must be 0 to {self.max_level}")
             if set(criterion.fallback_justifications) != expected_levels:
                 raise ValueError(f"{criterion.id}: fallback justifications must cover levels 0 to {self.max_level}")
+            self._check_level_rules(criterion, expected_levels)
         if set(self.reaction_labels) != set(ExpectedReaction):
             raise ValueError("Every expected reaction needs a label")
         for pattern in self.justification_forbidden_patterns:
@@ -139,12 +170,28 @@ class Rubric(RubricModel):
                 re.compile(pattern)
             except re.error as error:
                 raise ValueError(f"Invalid forbidden justification pattern {pattern!r}") from error
-        self.render("".join(self.instructions) + self.rewrite_instruction)
+        self.render("".join(self.justification_instructions))
         for criterion in self.criteria:
             for text in (criterion.description, criterion.source, *criterion.levels.values(),
                          *criterion.fallback_justifications.values()):
                 self.render(text)
         return self
+
+    def _check_level_rules(self, criterion: Criterion, expected_levels: set[int]) -> None:
+        if set(criterion.level_rules) != expected_levels:
+            raise ValueError(f"{criterion.id}: level rules must cover levels 0 to {self.max_level}")
+        for level, alternatives in criterion.level_rules.items():
+            if (level == self.max_level) != (not alternatives) or not all(alternatives):
+                raise ValueError(f"{criterion.id}: only level {self.max_level} must have no rules, "
+                                 f"and every alternative needs a condition")
+        parameters = self.parameters.model_dump(by_alias=True)
+        for alternatives in criterion.level_rules.values():
+            for condition in (condition for alternative in alternatives for condition in alternative):
+                if condition.param is not None and condition.param not in parameters:
+                    raise ValueError(f"{criterion.id}: unknown rubric parameter {condition.param!r}")
+
+    def parameter(self, name: str) -> float:
+        return self.parameters.model_dump(by_alias=True)[name]
 
     @classmethod
     def from_file(cls, path: Path) -> "Rubric":

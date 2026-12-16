@@ -1,19 +1,17 @@
 package com.toastedvr.toastedvr.backend.service;
 
-import java.util.Objects;
 
 import com.toastedvr.toastedvr.backend.client.AiFeedbackClient;
 import com.toastedvr.toastedvr.backend.client.AiSpeechClient;
 import com.toastedvr.toastedvr.backend.client.AiVoiceReply;
 import com.toastedvr.toastedvr.backend.config.AiServiceProperties;
 import com.toastedvr.toastedvr.backend.config.MessageResolver;
-import com.toastedvr.toastedvr.backend.domain.KnowledgeLevel;
 import com.toastedvr.toastedvr.backend.domain.RoastingSession;
 import com.toastedvr.toastedvr.backend.dto.SessionResultResponse;
 import org.springframework.stereotype.Service;
 
 // Lee en voz alta la nota final y la retroalimentación de una sesión del jugador. El texto lo arma el
-// backend desde la sesión guardada: Unity no manda texto, así nadie gasta la cuota de Azure con lo que quiera.
+// backend desde la sesión guardada: Unity no manda texto, así nadie pone a sintetizar lo que quiera.
 @Service
 public class FeedbackSpeechService {
 
@@ -46,10 +44,8 @@ public class FeedbackSpeechService {
     String spokenText(Long userId, Long sessionId) {
         SessionResultResponse detail = roastingSessionService.getSessionDetail(userId, sessionId);
         RoastingSession session = roastingSessionService.getOwnedSession(userId, sessionId);
-        // Igual que GET /feedback: el nivel con el que se jugó, o el actual en las sesiones viejas.
-        KnowledgeLevel level = Objects.requireNonNullElse(session.getKnowledgeLevel(), session.getUser().getKnowledgeLevel());
         // El servicio IA guarda la retroalimentación en caché: si Unity ya la pidió, aquí no se genera otra vez.
-        String feedback = aiFeedbackClient.generateFeedback(session, level);
+        String feedback = aiFeedbackClient.generateFeedback(session, session.feedbackKnowledgeLevel());
 
         String score = messages.get(
             "roasting.feedback.speech.score",

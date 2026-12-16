@@ -15,7 +15,7 @@ WAV = tone_wav(0.2, rate=22_050)
 
 
 class FakePhrases:
-    """Doble de PhraseAudioCache: nunca llama a Azure ni a Piper."""
+    """Doble de PhraseAudioCache: nunca llama a Piper."""
 
     def __init__(self, missing=()):
         self.missing = set(missing)
@@ -23,7 +23,7 @@ class FakePhrases:
 
     def get(self, text, deadline):
         self.texts.append(text)
-        return None if text in self.missing else SynthesizedAudio(WAV, 22_050, "azure")
+        return None if text in self.missing else SynthesizedAudio(WAV, 22_050, "piper")
 
 
 @pytest.fixture(scope="module")
@@ -57,7 +57,7 @@ def test_includes_the_signal_settings_and_the_channel_policy(catalog):
 def test_embeds_the_synthesized_audio(catalog):
     package = body(AlertPackageBuilder(catalog, FakePhrases()).build(KnowledgeLevel.BEGINNER, Deadline(5)))
     audio = package["rules"][0]["audio"]
-    assert audio["format"] == "wav" and audio["sampleRateHz"] == 22_050 and audio["provider"] == "azure"
+    assert audio["format"] == "wav" and audio["sampleRateHz"] == 22_050 and audio["provider"] == "piper"
     assert base64.b64decode(audio["base64"]) == WAV
 
 

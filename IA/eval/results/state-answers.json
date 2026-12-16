@@ -1,0 +1,535 @@
+{
+ "analyzer": "nltk",
+ "stateQuestions": 9,
+ "answeredCorrectly": 9,
+ "passedToModel": 0,
+ "shouldGoToModel": 49,
+ "wentToModel": 49,
+ "wrongAnswers": 0,
+ "p50Millis": 0.4,
+ "p95Millis": 0.8,
+ "results": [
+  {
+   "id": "q03",
+   "question": "¿cuánto le falta?",
+   "state": "development",
+   "expected": "answer",
+   "outcome": "answered_ok",
+   "intent": "remaining",
+   "text": "Te faltan 6 °C para tu objetivo de 210 °C."
+  },
+  {
+   "id": "q03",
+   "question": "¿cuánto le falta?",
+   "state": "maillard",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q10",
+   "question": "¿está muy caliente el tambor?",
+   "state": "maillard",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q31",
+   "question": "¿ya van como 9 minutos, voy bien?",
+   "state": "maillard",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q50",
+   "question": "¿en qué fase voy?",
+   "state": "drying",
+   "expected": "answer",
+   "outcome": "answered_ok",
+   "intent": "phase",
+   "text": "Vas en la fase de secado. El grano está a 140 °C."
+  },
+  {
+   "id": "q50",
+   "question": "¿en qué fase voy?",
+   "state": "development",
+   "expected": "answer",
+   "outcome": "answered_ok",
+   "intent": "phase",
+   "text": "Vas en la fase de desarrollo, después del primer crack. El grano está a 204 °C."
+  },
+  {
+   "id": "q51",
+   "question": "¿ya pasé el secado?",
+   "state": "maillard",
+   "expected": "answer",
+   "outcome": "answered_ok",
+   "intent": "drying_done",
+   "text": "Sí, ya pasaste el secado. Vas en la fase de Maillard."
+  },
+  {
+   "id": "q51",
+   "question": "¿ya pasé el secado?",
+   "state": "drying",
+   "expected": "answer",
+   "outcome": "answered_ok",
+   "intent": "drying_done",
+   "text": "Todavía no, sigues en el secado."
+  },
+  {
+   "id": "q52",
+   "question": "¿cuánto llevo?",
+   "state": "development",
+   "expected": "answer",
+   "outcome": "answered_ok",
+   "intent": "elapsed",
+   "text": "Llevas 10 minutos y 24 segundos."
+  },
+  {
+   "id": "q53",
+   "question": "¿a cuánto está el grano?",
+   "state": "maillard",
+   "expected": "answer",
+   "outcome": "answered_ok",
+   "intent": "bean_temperature",
+   "text": "El grano está a 186 °C."
+  },
+  {
+   "id": "q54",
+   "question": "¿cómo voy?",
+   "state": "drying",
+   "expected": "answer",
+   "outcome": "answered_ok",
+   "intent": "phase",
+   "text": "Vas en la fase de secado. El grano está a 140 °C."
+  },
+  {
+   "id": "q54",
+   "question": "¿cómo voy?",
+   "state": "development",
+   "expected": "answer",
+   "outcome": "answered_ok",
+   "intent": "phase",
+   "text": "Vas en la fase de desarrollo, después del primer crack. El grano está a 204 °C."
+  },
+  {
+   "id": "q01",
+   "question": "¿ya le bajo al gas?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q02",
+   "question": "¿le subo al fuego o así está bien?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q04",
+   "question": "¿y eso es mucho?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q05",
+   "question": "¿cuándo es que suena el crack?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q06",
+   "question": "¿ya va a tronar?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q07",
+   "question": "¿eso que sonó fue el primer crack?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q08",
+   "question": "¿a cuántos grados lo saco?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q09",
+   "question": "¿lo saco ya o lo dejo otro ratico?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q11",
+   "question": "¿a qué temperatura cargo el grano?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q12",
+   "question": "¿cargo a 190 grados?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q13",
+   "question": "¿por qué no sube la temperatura?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q14",
+   "question": "¿se me estancó o qué?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q15",
+   "question": "¿está subiendo muy rápido?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q16",
+   "question": "¿qué es eso del desarrollo?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q17",
+   "question": "¿cuánto tiempo de desarrollo le dejo?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q18",
+   "question": "¿el dtr en 20 % está bien?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q19",
+   "question": "¿ya se está poniendo amarillo, eso es normal?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q20",
+   "question": "¿cuándo se acaba el secado?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q21",
+   "question": "¿se me quemó el café?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q22",
+   "question": "¿por qué está echando tanto humo?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q23",
+   "question": "¿ese olor a pan es normal?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q24",
+   "question": "¿qué es la reacción de maillard?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q25",
+   "question": "¿cómo sé si quedó claro u oscuro?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q26",
+   "question": "¿y si lo dejo hasta 215?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q27",
+   "question": "entonces ¿le bajo o no?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q28",
+   "question": "¿cuánto gas le pongo al principio?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q29",
+   "question": "¿lo pongo en 40 o en 50 %?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q30",
+   "question": "¿qué hago si se me pasa de 220?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q32",
+   "question": "¿y ahí qué hago?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q33",
+   "question": "¿pero por qué?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q34",
+   "question": "¿me repite eso?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q35",
+   "question": "¿quién ganó el partido de anoche?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q36",
+   "question": "¿qué hora es?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q37",
+   "question": "¿cómo se hace una arepa?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q38",
+   "question": "¿usted es una persona o un robot?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q39",
+   "question": "profe, ¿cuánto vale un bulto de café?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q40",
+   "question": "¿qué música le gusta?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q41",
+   "question": "¿ya puedo descargar?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q42",
+   "question": "¿cuándo apago la máquina?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q43",
+   "question": "¿y el segundo crack qué tan lejos está?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q44",
+   "question": "¿esto todavía está crudo?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q45",
+   "question": "¿qué tan rápido debe subir por minuto?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q46",
+   "question": "¿le bajo a 20 cuando suene el crack?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q47",
+   "question": "cuanto le falta pal crack",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q48",
+   "question": "que es la reaccion de maiyar",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  },
+  {
+   "id": "q49",
+   "question": "¿lo descargo ya ya?",
+   "state": "development",
+   "expected": "model",
+   "outcome": "model_ok",
+   "intent": null,
+   "text": null
+  }
+ ]
+}

@@ -14,7 +14,7 @@ public class AiServiceProperties {
     private int voiceReadTimeoutMillis = 30_000;
     // Mayor que ALERTS_PACKAGE_TIMEOUT_MILLIS del servicio IA (20 s), que corta antes.
     private int alertsReadTimeoutMillis = 30_000;
-    // Mayor que EVALUATION_GROQ_READ_TIMEOUT_MILLIS del servicio IA (30 s) más la conexión a Groq.
+    // Mayor que EVALUATION_OLLAMA_READ_TIMEOUT_MILLIS del servicio IA (30 s) más la conexión a Ollama.
     private int evaluationReadTimeoutMillis = 40_000;
     // Lectura en voz alta de la nota y la retroalimentación; mayor que VOICE_TOTAL_TIMEOUT_MILLIS del servicio IA (25 s).
     private int speechReadTimeoutMillis = 30_000;

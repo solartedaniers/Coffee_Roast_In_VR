@@ -8,7 +8,7 @@ import re
 from dataclasses import dataclass
 
 from app.rag.citations import Citation
-from app.voice.answer.groq import ModelAnswer
+from app.voice.answer.base import ModelAnswer
 from app.voice.answer.figures import SupportedFigures
 from app.voice.answer.prompt import GUIDE_SOURCE_ID, ROAST_SOURCE_ID, AnswerPrompt
 from app.voice.contracts import AnswerStatus

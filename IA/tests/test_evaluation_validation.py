@@ -1,23 +1,23 @@
 import pytest
 
 from app.config import SERVICE_ROOT
-from app.evaluation.contracts import EvaluationRequest, EvaluationStatus
+from app.evaluation.contracts import EvaluationRequest, EvaluationStatus, OperationMode
 from app.evaluation.facts import DecisionFactsExtractor
-from app.evaluation.grader import GradingUnavailable
 from app.evaluation.service import RoastEvaluationService
-from app.evaluation.validation import ValidationRunner, describe_case, load_cases, summarize
+from app.evaluation.validation import ValidationCase, ValidationRunner, describe_case, load_cases, summarize
 from tests.test_evaluation_prompt import RUBRIC
-from tests.test_evaluation_service import FakeGrader
+from tests.test_evaluation_facts import synthetic
+from tests.test_evaluation_service import FakeWriter
 
 CASES = load_cases(SERVICE_ROOT / "eval" / "evaluation" / "cases.json")
 BY_ID = {case.trace.id: case for case in CASES}
 
 
-# Sin llamar a Groq: los hechos de cada caso tienen que dar exactamente los criterios que el caso espera,
+# Sin llamar al modelo: los hechos de cada caso tienen que dar exactamente los criterios que el caso espera,
 # si no, un desacuerdo en la validación sería culpa del caso y no del modelo.
 @pytest.mark.parametrize("case", CASES, ids=lambda case: case.trace.id)
 def test_each_case_applies_exactly_the_expected_criteria(case):
-    response = RoastEvaluationService(RUBRIC, FakeGrader()).evaluate(EvaluationRequest(trace=case.trace.trace()))
+    response = RoastEvaluationService(RUBRIC, FakeWriter()).evaluate(EvaluationRequest(trace=case.trace.trace()))
 
     assert response.status is case.expected_status
     assert {criterion.id for criterion in response.criteria} == set(case.expected)
@@ -42,90 +42,65 @@ def test_the_facts_behind_some_expected_levels():
     assert drying["slowestCorrectionSeconds"] > RUBRIC.parameters.drying_slow_correction_seconds
 
 
-class ScriptedGrader(FakeGrader):
-    """Devuelve en cada llamada los niveles de la lista; cuando se acaba, repite el último."""
-
-    def __init__(self, scripted, error_first=0):
-        super().__init__()
-        self.scripted = scripted
-        self.errors_left = error_first
-
-    def grade(self, prompt):
-        if self.errors_left:
-            self.errors_left -= 1
-            raise GradingUnavailable("Groq 429")
-        self.levels = self.scripted[min(len(self.prompts), len(self.scripted) - 1)]
-        return super().grade(prompt)
+# Los casos de abajo usan la traza de prueba y niveles esperados puestos aquí, no los de cases.json: comparar
+# las reglas con esos niveles es la medición y se corre una sola vez con scripts/evaluation_validation.py.
+TOP = {"DRYING_GAS": 3, "RISE_TO_FIRST_CRACK": 3, "GAS_AFTER_FIRST_CRACK": 3}
 
 
-def runner(grader, runs=3, retries=0):
-    return ValidationRunner(RoastEvaluationService(RUBRIC, grader), runs, pause_seconds=2, retries=retries,
-                            sleep=lambda seconds: None)
+def labeled(expected, **changes):
+    return ValidationCase(trace=synthetic(**changes), expected=expected)
+
+
+def runner(writer=None, runs=3, clock=None):
+    service = RoastEvaluationService(RUBRIC, writer or FakeWriter())
+    return ValidationRunner(service, runs, budget_seconds=40, **({"clock": clock} if clock else {}))
 
 
 def test_measures_agreement_and_repeatability():
-    good = BY_ID["good"]
-    grader = ScriptedGrader([
-        {"DRYING_GAS": 3, "RISE_TO_FIRST_CRACK": 3, "GAS_AFTER_FIRST_CRACK": 3},
-        {"DRYING_GAS": 3, "RISE_TO_FIRST_CRACK": 2, "GAS_AFTER_FIRST_CRACK": 3},
-        {"DRYING_GAS": 3, "RISE_TO_FIRST_CRACK": 1, "GAS_AFTER_FIRST_CRACK": 3},
-    ])
-
-    report = runner(grader).run([good])
+    report = runner(runs=2).run([labeled(TOP | {"RISE_TO_FIRST_CRACK": 2})])
 
     summary = report["summary"]
-    assert summary["gradedLevels"] == 9
-    assert summary["exactAgreementPercent"] == 77.8
-    assert summary["withinOneAgreementPercent"] == 88.9
-    assert summary["stableCriteriaPercent"] == 66.7
-    assert summary["stableScoreCases"] == 0
-    assert summary["byCriterion"]["RISE_TO_FIRST_CRACK"]["exactAgreementPercent"] == 33.3
-    assert summary["disagreements"] == [{"case": "good", "criterion": "RISE_TO_FIRST_CRACK", "expected": 3,
-                                         "levels": [3, 2, 1]}]
+    assert summary["gradedLevels"] == 6
+    assert summary["exactAgreementPercent"] == 66.7
+    assert summary["withinOneAgreementPercent"] == 100.0
+    assert summary["stableCriteriaPercent"] == 100.0
+    assert summary["stableScoreCases"] == 1
+    assert summary["byCriterion"]["RISE_TO_FIRST_CRACK"]["exactAgreementPercent"] == 0.0
+    assert summary["disagreements"] == [{"case": "case", "criterion": "RISE_TO_FIRST_CRACK", "expected": 2,
+                                         "levels": [3, 3]}]
     [case] = report["cases"]
-    assert case["scores"] == [100.0, 88.9, 77.8]
+    assert case["scores"] == [100.0, 100.0]
     assert case["statusMatches"] and case["applicableCriteriaMatch"]
 
 
 def test_auto_is_checked_by_status_and_never_calls_the_model():
-    grader = ScriptedGrader([{}])
+    writer = FakeWriter()
+    auto = ValidationCase(trace=synthetic(operation_mode=OperationMode.AUTO), expected={},
+                          expected_status=EvaluationStatus.NOT_APPLICABLE)
 
-    report = runner(grader).run([BY_ID["auto"]])
+    report = runner(writer).run([auto])
 
-    assert grader.prompts == []
+    assert writer.prompts == []
     assert report["cases"][0]["statusMatches"] is True
     assert report["summary"]["gradedLevels"] == 0
     assert report["summary"]["exactAgreementPercent"] is None
     assert report["summary"]["incompleteCases"] == []
 
 
-def test_retries_when_groq_is_unavailable_and_reports_what_could_not_run():
-    retried = runner(ScriptedGrader([{}], error_first=1), runs=1, retries=1).run([BY_ID["raw"]])
-    assert retried["cases"][0]["completedRuns"] == 1
-    assert retried["summary"]["failedAttempts"] == 1
-    assert retried["summary"]["incompleteCases"] == []
-
-    failed = runner(ScriptedGrader([{}], error_first=5), runs=2, retries=1).run([BY_ID["raw"]])
-    assert failed["cases"][0]["completedRuns"] == 0
-    assert failed["cases"][0]["errors"] == ["Groq 429"]
-    assert failed["summary"]["incompleteCases"] == ["raw"]
-    assert failed["summary"]["statusMismatches"] == ["raw"]
-
-
 def test_a_wrong_expected_status_is_reported():
-    report = runner(ScriptedGrader([{}]), runs=1).run([BY_ID["auto"].model_copy(
-        update={"expected_status": EvaluationStatus.COMPLETED})])
+    report = runner(runs=1).run([ValidationCase(trace=synthetic(), expected=TOP,
+                                                expected_status=EvaluationStatus.NOT_APPLICABLE)])
 
-    assert report["summary"]["statusMismatches"] == ["auto"]
+    assert report["summary"]["statusMismatches"] == ["case"]
 
 
 def test_reports_where_each_justification_came_from_and_none_has_internal_names():
-    grader = FakeGrader(justifications={
+    writer = FakeWriter({
         "DRYING_GAS": "Mantuviste un buen ritmo de subida todo el secado (inBandPercent = 100).",
         "RISE_TO_FIRST_CRACK": "Tu longestStallSeconds fue cero.",
     })
 
-    report = runner(grader, runs=2).run([BY_ID["good"]])
+    report = runner(writer, runs=2).run([labeled(TOP)])
 
     summary = report["summary"]
     assert summary["justificationsWithInternalNames"] == []
@@ -136,87 +111,30 @@ def test_reports_where_each_justification_came_from_and_none_has_internal_names(
 
 
 def test_lists_any_justification_with_internal_names_that_reaches_the_player():
-    case = BY_ID["good"]
-    response = RoastEvaluationService(RUBRIC, FakeGrader()).evaluate(EvaluationRequest(trace=case.trace.trace()))
+    case = labeled(TOP)
+    response = RoastEvaluationService(RUBRIC, FakeWriter()).evaluate(EvaluationRequest(trace=case.trace.trace()))
 
     result = describe_case(case, [response], [], lambda criterion_id, text: criterion_id == "RISE_TO_FIRST_CRACK")
 
     [flagged] = summarize([result], 1)["justificationsWithInternalNames"]
-    assert flagged["case"] == "good" and flagged["criterion"] == "RISE_TO_FIRST_CRACK"
-
-
-class QuotaRunsOutGrader(FakeGrader):
-    """Califica bien las primeras llamadas y después responde 429 siempre, como al gastar la cuota diaria."""
-
-    def __init__(self, good_calls, error="Groq: Remote service returned 429"):
-        super().__init__()
-        self.good_calls = good_calls
-        self.failure = error
-        self.calls = 0
-
-    def grade(self, prompt):
-        self.calls += 1
-        if self.calls > self.good_calls:
-            raise GradingUnavailable(self.failure)
-        return super().grade(prompt)
+    assert flagged["case"] == "case" and flagged["criterion"] == "RISE_TO_FIRST_CRACK"
 
 
 def test_saves_the_partial_report_after_each_case():
     saved = []
 
-    report = runner(FakeGrader(), runs=1).run([BY_ID["good"], BY_ID["raw"]], on_case=saved.append)
+    report = runner(runs=1).run([labeled(TOP), labeled(TOP, id="other")], on_case=saved.append)
 
     assert [len(partial["cases"]) for partial in saved] == [1, 2]
     assert saved[-1] == report
-    assert report["plannedCases"] == 2 and report["stoppedReason"] is None
+    assert report["plannedCases"] == 2
 
 
-def test_stops_and_keeps_what_it_measured_when_groq_runs_out_of_daily_quota():
-    saved = []
-    messages = []
-    service = RoastEvaluationService(RUBRIC, QuotaRunsOutGrader(good_calls=3))
-    validation = ValidationRunner(service, runs=2, pause_seconds=2, retries=2, sleep=lambda seconds: None,
-                                  progress=messages.append)
+def test_times_each_full_evaluation_against_the_backend_budget():
+    ticks = iter([0, 12.34, 100, 141, 200, 230.5])
 
-    report = validation.run([BY_ID["good"], BY_ID["raw"], BY_ID["stall_medium"]], on_case=saved.append)
+    report = runner(runs=3, clock=lambda: next(ticks)).run([labeled(TOP)])
 
-    assert report["stoppedReason"] == "GROQ_QUOTA_EXHAUSTED"
-    assert [case["id"] for case in report["cases"]] == ["good", "raw"]
-    assert [case["completedRuns"] for case in report["cases"]] == [2, 1]
-    assert report["summary"]["gradedLevels"] == 7
-    assert saved[-1] == report
-    assert any("429" in message for message in messages)
-    assert any(message.startswith("Groq sin cuota") for message in messages)
-
-
-def test_a_timeout_does_not_stop_the_validation():
-    service = RoastEvaluationService(RUBRIC, QuotaRunsOutGrader(good_calls=0, error="Groq: unreachable (ReadTimeout)"))
-
-    report = ValidationRunner(service, runs=1, retries=1, sleep=lambda seconds: None).run(
-        [BY_ID["good"], BY_ID["raw"]])
-
-    assert report["stoppedReason"] is None
-    assert [case["completedRuns"] for case in report["cases"]] == [0, 0]
-
-
-def test_waits_the_same_pause_before_asking_for_a_rewrite():
-    pauses = []
-    grader = FakeGrader(justifications={"DRYING_GAS": "Tu inBandPercent fue alto."},
-                        rewrites={"DRYING_GAS": "Durante todo el secado la temperatura subió a buen ritmo."})
-    service = RoastEvaluationService(RUBRIC, grader)
-
-    ValidationRunner(service, runs=1, pause_seconds=8, sleep=pauses.append).run([BY_ID["good"]])
-
-    # Una pausa antes de la reescritura y otra después de la calificación completa.
-    assert pauses == [8, 8]
-    assert len(grader.rewrite_prompts) == 1
-
-
-def test_the_service_does_not_wait_before_a_rewrite_by_default():
-    grader = FakeGrader(justifications={"DRYING_GAS": "Tu inBandPercent fue alto."})
-    service = RoastEvaluationService(RUBRIC, grader)
-    service.justifications.sleep = lambda seconds: (_ for _ in ()).throw(AssertionError("should not wait"))
-
-    service.evaluate(EvaluationRequest(trace=BY_ID["good"].trace.trace()))
-
-    assert len(grader.rewrite_prompts) == 1
+    assert report["cases"][0]["seconds"] == [12.3, 41, 30.5]
+    assert report["summary"]["timing"] == {"evaluations": 3, "p50Seconds": 30.5, "p95Seconds": 40.0,
+                                           "maxSeconds": 41, "budgetSeconds": 40, "overBudget": 1}

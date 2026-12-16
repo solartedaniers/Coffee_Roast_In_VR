@@ -4,18 +4,19 @@ from dataclasses import dataclass
 from app.alerts.catalog import AlertCatalog
 from app.alerts.package import AlertPackageBuilder
 from app.config import Settings
-from app.evaluation.grader import GroqGraderOptions, GroqRubricGrader
+from app.evaluation.justification_writer import JustificationWriter
+from app.evaluation.ollama_writer import OllamaJustificationWriter, OllamaWriterOptions
 from app.evaluation.rubric import Rubric
 from app.evaluation.service import RoastEvaluationService
 from app.feedback.cache import FeedbackCache
 from app.feedback.prompt_builder import FeedbackPromptBuilder
-from app.feedback.providers.base import FeedbackProvider
-from app.feedback.providers.chain import ProviderChain
-from app.feedback.providers.groq import GroqFeedbackProvider, GroqOptions
+from app.feedback.providers.generator import FeedbackGenerator
 from app.feedback.providers.ollama import OllamaFeedbackProvider, OllamaOptions
 from app.feedback.service import FeedbackService
 from app.feedback.text_cleaner import FeedbackTextCleaner
+from app.local_models import LocalModelPreloader, OllamaPreload
 from app.net.bounded_http import BoundedHttpClient, HttpTimeout
+from app.net.ollama_gate import OllamaGate
 from app.rag.chunk_filters import (
     ChunkFilter,
     DuplicateTextFilter,
@@ -36,7 +37,7 @@ from app.rag.pdf_text_cleaner import PdfTextCleaner
 from app.rag.sentence_splitter import CleaningTextSplitter, SentenceTextSplitter
 from app.rag.text_splitter import CharacterTextSplitter, TextSplitter
 from app.roast_reference import DevelopmentTimeRange
-from app.voice.assembly import build_voice, voice_base_urls
+from app.voice.assembly import build_voice
 from app.voice.messages import VoiceMessages
 from app.voice.schema import VoiceSchema
 from app.voice.service import VoiceAssistantService
@@ -63,37 +64,29 @@ class Services:
     evaluation: RoastEvaluationService | None = None
     # Lectura en voz alta de la nota y la retroalimentación; usa la misma cadena de voces del asistente.
     speech: TextSpeech | None = None
+    preloader: LocalModelPreloader | None = None
 
 
 def seconds(millis: int) -> float:
     return millis / MILLIS_PER_SECOND
 
 
-def build_providers(settings: Settings, http: BoundedHttpClient) -> dict[str, FeedbackProvider]:
-    return {
-        "groq": GroqFeedbackProvider(http, GroqOptions(
-            base_url=settings.groq_base_url, api_key=settings.groq_api_key, model=settings.groq_model,
-            temperature=settings.groq_temperature, max_completion_tokens=settings.groq_max_completion_tokens,
-            reasoning_effort=settings.groq_reasoning_effort,
-            connect_timeout_seconds=seconds(settings.groq_connect_timeout_millis),
-            read_timeout_seconds=seconds(settings.groq_read_timeout_millis))),
-        "ollama": OllamaFeedbackProvider(http, OllamaOptions(
-            base_url=settings.ollama_base_url, model=settings.ollama_feedback_model,
-            keep_alive=settings.ollama_keep_alive, temperature=settings.ollama_temperature,
-            num_predict=settings.ollama_num_predict,
-            connect_timeout_seconds=seconds(settings.ollama_connect_timeout_millis),
-            read_timeout_seconds=seconds(settings.ollama_read_timeout_millis))),
-    }
+def build_feedback_provider(settings: Settings, http: BoundedHttpClient) -> OllamaFeedbackProvider:
+    return OllamaFeedbackProvider(http, OllamaOptions(
+        base_url=settings.ollama_base_url, model=settings.ollama_model,
+        keep_alive=settings.ollama_keep_alive_value, temperature=settings.ollama_temperature,
+        num_predict=settings.ollama_num_predict, num_ctx=settings.ollama_num_ctx,
+        connect_timeout_seconds=seconds(settings.ollama_connect_timeout_millis),
+        read_timeout_seconds=seconds(settings.ollama_read_timeout_millis), num_thread=settings.ollama_num_thread))
 
 
 def provider_configuration(settings: Settings) -> str:
-    models = {"groq": settings.groq_model, "ollama": settings.ollama_feedback_model}
-    return ",".join(f"{name}:{models[name]}" for name in settings.feedback_provider_chain)
+    """Parte de la clave de la caché: si cambia el modelo, no se reutiliza un texto de otro modelo."""
+    return f"ollama:{settings.ollama_model}"
 
 
 def build_http(settings: Settings) -> BoundedHttpClient:
-    return BoundedHttpClient([settings.groq_base_url, settings.ollama_base_url, *voice_base_urls(settings)],
-                             settings.http_max_response_bytes)
+    return BoundedHttpClient([settings.ollama_base_url], settings.http_max_response_bytes)
 
 
 def build_database(settings: Settings, read_only: bool = False) -> Database:
@@ -105,7 +98,8 @@ def build_embeddings(settings: Settings, http: BoundedHttpClient) -> OllamaEmbed
     return OllamaEmbeddings(http, settings.ollama_base_url, settings.rag_embedding_model,
                             settings.rag_embedding_dimensions,
                             HttpTimeout(seconds(settings.ollama_connect_timeout_millis),
-                                        seconds(settings.ollama_read_timeout_millis)))
+                                        seconds(settings.ollama_read_timeout_millis)),
+                            settings.ollama_keep_alive_value)
 
 
 def build_citations(settings: Settings) -> CitationResolver:
@@ -143,43 +137,62 @@ def build_chunk_filters(settings: Settings) -> list[ChunkFilter]:
     return filters
 
 
-def build_evaluation(settings: Settings, http: BoundedHttpClient) -> RoastEvaluationService:
-    return RoastEvaluationService(Rubric.from_file(settings.evaluation_rubric_file), GroqRubricGrader(
-        http, GroqGraderOptions(
-            base_url=settings.groq_base_url, api_key=settings.groq_api_key, model=settings.evaluation_groq_model,
-            temperature=settings.evaluation_groq_temperature, seed=settings.evaluation_groq_seed,
-            max_completion_tokens=settings.evaluation_groq_max_completion_tokens,
-            reasoning_effort=settings.evaluation_groq_reasoning_effort,
-            connect_timeout_seconds=seconds(settings.groq_connect_timeout_millis),
-            read_timeout_seconds=seconds(settings.evaluation_groq_read_timeout_millis))))
+def build_evaluation(settings: Settings, http: BoundedHttpClient) -> RoastEvaluationService | None:
+    """Con EVALUATION_PROVIDER=none no hay servicio y la ruta /evaluation no existe."""
+    if settings.evaluation_provider == "none":
+        return None
+    return RoastEvaluationService(Rubric.from_file(settings.evaluation_rubric_file),
+                                  build_justification_writer(settings, http))
+
+
+def build_justification_writer(settings: Settings, http: BoundedHttpClient) -> JustificationWriter:
+    return OllamaJustificationWriter(http, OllamaWriterOptions(
+        base_url=settings.ollama_base_url, model=settings.ollama_model,
+        keep_alive=settings.ollama_keep_alive_value, temperature=settings.evaluation_ollama_temperature,
+        seed=settings.evaluation_ollama_seed, num_predict=settings.evaluation_ollama_num_predict,
+        num_ctx=settings.ollama_num_ctx, connect_timeout_seconds=seconds(settings.ollama_connect_timeout_millis),
+        read_timeout_seconds=seconds(settings.evaluation_ollama_read_timeout_millis),
+        num_thread=settings.ollama_num_thread))
+
+
+def build_preloader(settings: Settings, http: BoundedHttpClient, embeddings: OllamaEmbeddings,
+                    voice: VoiceAssistantService) -> LocalModelPreloader:
+    ollama = OllamaPreload(
+        settings.ollama_base_url, settings.ollama_model, settings.ollama_keep_alive_value, settings.ollama_num_ctx,
+        HttpTimeout(seconds(settings.ollama_connect_timeout_millis), seconds(settings.ollama_read_timeout_millis)),
+        settings.ollama_num_thread)
+    return LocalModelPreloader(http, ollama, embeddings, voice.pipeline.transcription.transcriber,
+                               voice.pipeline.analyzer)
 
 
 def build_services(settings: Settings) -> Services:
     http = build_http(settings)
+    # Las generaciones de phi4-mini pasan por el semáforo; los embeddings y la precarga, que son cortos, no.
+    generation_http = OllamaGate(http, settings.ollama_max_concurrent)
     database = build_database(settings)
     development_range = DevelopmentTimeRange(settings.rag_dtr_optimal_min, settings.rag_dtr_optimal_max)
     embeddings = build_embeddings(settings, http)
-    providers = build_providers(settings, http)
     cache = FeedbackCache(settings.feedback_cache_ttl_seconds, settings.feedback_cache_max_entries)
     feedback = FeedbackService(
         RagContextRetriever(build_chunk_search(settings, database, embeddings),
                             RagQueryBuilder(development_range), settings.rag_top_k, build_citations(settings)),
         FeedbackPromptBuilder(development_range),
-        ProviderChain([providers[name] for name in settings.feedback_provider_chain], FeedbackTextCleaner(),
-                      seconds(settings.feedback_total_timeout_millis)),
+        FeedbackGenerator(build_feedback_provider(settings, generation_http), FeedbackTextCleaner(),
+                          seconds(settings.feedback_total_timeout_millis)),
         cache,
         provider_configuration(settings),
     )
     ingestion = build_ingestion(settings, database, embeddings)
     schema = RagSchema(database, settings.rag_vector_table, settings.rag_embedding_dimensions)
-    voice = build_voice(settings, http, database, build_chunk_search(settings, database, embeddings),
+    voice = build_voice(settings, generation_http, database, build_chunk_search(settings, database, embeddings),
                         build_citations(settings))
     alerts = AlertPackageBuilder(AlertCatalog.from_file(settings.alerts_catalog_file), voice.pipeline.phrases)
     return Services(feedback, ingestion, cache, schema, voice=voice, voice_schema=VoiceSchema(database),
                     voice_messages=voice.messages, voice_max_audio_bytes=settings.voice_max_audio_bytes,
                     voice_warm_up_seconds=seconds(settings.voice_total_timeout_millis), alerts=alerts,
                     alerts_package_timeout_seconds=seconds(settings.alerts_package_timeout_millis),
-                    evaluation=build_evaluation(settings, http),
+                    evaluation=build_evaluation(settings, generation_http),
                     speech=TextSpeech(voice.pipeline.speech, settings.voice_speech_max_chars,
                                       settings.voice_speech_cache_max_entries,
-                                      seconds(settings.voice_total_timeout_millis)))
+                                      seconds(settings.voice_total_timeout_millis)),
+                    preloader=build_preloader(settings, http, embeddings, voice))

@@ -2,6 +2,7 @@ from dataclasses import dataclass
 
 from app.feedback.providers.base import ProviderUnavailable
 from app.net.bounded_http import BoundedHttpClient, HttpTimeout, RemoteServiceError
+from app.ollama_load import model_load_options
 
 GENERATE_ENDPOINT = "/api/generate"
 RESPONSE_FIELD = "response"
@@ -14,11 +15,13 @@ STOP_SEQUENCES = ["\n\n"]
 class OllamaOptions:
     base_url: str
     model: str
-    keep_alive: str
+    keep_alive: str | int
     temperature: float
     num_predict: int
+    num_ctx: int
     connect_timeout_seconds: float
     read_timeout_seconds: float
+    num_thread: int = 0
 
 
 class OllamaFeedbackProvider:
@@ -38,7 +41,8 @@ class OllamaFeedbackProvider:
             "stream": False,
             "keep_alive": self.options.keep_alive,
             "stop": STOP_SEQUENCES,
-            "options": {"temperature": self.options.temperature, "num_predict": self.options.num_predict},
+            "options": {"temperature": self.options.temperature, "num_predict": self.options.num_predict,
+                        **model_load_options(self.options.num_ctx, self.options.num_thread)},
         }
 
     def generate(self, prompt: str, time_budget_seconds: float) -> str:

@@ -17,7 +17,7 @@ SPEECH = "/api/v1/voice/speech"
 
 
 class FakeSpeech:
-    def __init__(self, audio=SynthesizedAudio(WAV, 22_050, "azure"), error=None):
+    def __init__(self, audio=SynthesizedAudio(WAV, 22_050, "piper"), error=None):
         self.audio = audio
         self.error = error
         self.texts = []
@@ -41,7 +41,7 @@ def test_answers_the_spoken_text_as_base64_wav():
 
     assert response.status_code == 200
     body = response.json()
-    assert body["provider"] == "azure"
+    assert body["provider"] == "piper"
     assert body["audio"]["format"] == "wav"
     assert body["audio"]["sampleRateHz"] == 22_050
     assert base64.b64decode(body["audio"]["base64"]) == WAV

@@ -26,7 +26,7 @@ import org.springframework.web.client.RestClient;
 class AiSpeechClientTests {
 
     private static final String SPEECH_URL = "http://ai.test/api/v1/voice/speech";
-    private static final String AUDIO = "{\"audio\":{\"format\":\"wav\",\"sampleRateHz\":22050,\"base64\":\"UklGRg==\"},\"provider\":\"azure\"}";
+    private static final String AUDIO = "{\"audio\":{\"format\":\"wav\",\"sampleRateHz\":22050,\"base64\":\"UklGRg==\"},\"provider\":\"piper\"}";
 
     private MockRestServiceServer aiService;
     private AiSpeechClient client;

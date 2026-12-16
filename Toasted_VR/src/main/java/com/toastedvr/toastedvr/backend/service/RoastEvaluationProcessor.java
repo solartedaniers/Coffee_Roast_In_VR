@@ -22,7 +22,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
-// Pide al servicio IA la calificación de las evaluaciones pendientes. Si Groq o el servicio fallan,
+// Pide al servicio IA la calificación de las evaluaciones pendientes. Si el modelo o el servicio fallan,
 // la deja para más tarde con una espera que se duplica en cada intento.
 // El backend corre como una sola instancia, así que procesa la cola sin bloquear filas.
 @Service

@@ -1,0 +1,1404 @@
+{
+ "rubricVersion": "rules-2026-12-15",
+ "model": "phi4-mini",
+ "temperature": 0.0,
+ "seed": 1,
+ "numCtx": 2048,
+ "runs": 3,
+ "plannedCases": 19,
+ "summary": {
+  "cases": 19,
+  "gradedLevels": 165,
+  "exactAgreementPercent": 96.4,
+  "withinOneAgreementPercent": 98.2,
+  "stableCriteriaPercent": 100.0,
+  "stableScoreCases": 19,
+  "statusMismatches": [],
+  "applicabilityMismatches": [],
+  "failedAttempts": 0,
+  "incompleteCases": [],
+  "justificationsWithInternalNames": [],
+  "byCriterion": {
+   "DRYING_GAS": {
+    "graded": 54,
+    "exact": 48,
+    "withinOne": 51,
+    "exactAgreementPercent": 88.9,
+    "withinOneAgreementPercent": 94.4
+   },
+   "RISE_TO_FIRST_CRACK": {
+    "graded": 51,
+    "exact": 51,
+    "withinOne": 51,
+    "exactAgreementPercent": 100.0,
+    "withinOneAgreementPercent": 100.0
+   },
+   "GAS_AFTER_FIRST_CRACK": {
+    "graded": 51,
+    "exact": 51,
+    "withinOne": 51,
+    "exactAgreementPercent": 100.0,
+    "withinOneAgreementPercent": 100.0
+   },
+   "ALERT_REACTION": {
+    "graded": 9,
+    "exact": 9,
+    "withinOne": 9,
+    "exactAgreementPercent": 100.0,
+    "withinOneAgreementPercent": 100.0
+   }
+  },
+  "disagreements": [
+   {
+    "case": "drying_fast_quick_fix",
+    "criterion": "DRYING_GAS",
+    "expected": 3,
+    "levels": [
+     1,
+     1,
+     1
+    ]
+   },
+   {
+    "case": "drying_fast_slow_fix",
+    "criterion": "DRYING_GAS",
+    "expected": 2,
+    "levels": [
+     1,
+     1,
+     1
+    ]
+   }
+  ],
+  "timing": {
+   "evaluations": 57,
+   "p50Seconds": 27.4,
+   "p95Seconds": 31.9,
+   "maxSeconds": 33.8,
+   "budgetSeconds": 40,
+   "overBudget": 0
+  },
+  "justificationSources": {
+   "FALLBACK": 87,
+   "MODEL": 78
+  }
+ },
+ "cases": [
+  {
+   "id": "good",
+   "description": "Tueste correcto: gas al 30 % y al 25 % en el primer crack.",
+   "completedRuns": 3,
+   "failedAttempts": 0,
+   "errors": [],
+   "statusMatches": true,
+   "applicableCriteriaMatch": true,
+   "scores": [
+    100.0,
+    100.0,
+    100.0
+   ],
+   "criteria": [
+    {
+     "id": "DRYING_GAS",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "Durante el secado la temperatura subió a buen ritmo, entre 5 y 18 °C por minuto, y cuando se salió de ese ritmo corregiste el gas a tiempo."
+     ],
+     "internalNameJustifications": []
+    },
+    {
+     "id": "RISE_TO_FIRST_CRACK",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "La temperatura siguió subiendo sin quedarse quieta y el primer crack llegó entre los 8 y los 12 minutos, como se espera."
+     ],
+     "internalNameJustifications": []
+    },
+    {
+     "id": "GAS_AFTER_FIRST_CRACK",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "Bajaste el gas a tiempo después del primer crack y la temperatura no llegó a 215 °C."
+     ],
+     "internalNameJustifications": []
+    }
+   ],
+   "seconds": [
+    33.8,
+    31.8,
+    32.3
+   ]
+  },
+  {
+   "id": "drying_fast_quick_fix",
+   "description": "Secado muy rápido corregido bajando el gas a los 10 s.",
+   "completedRuns": 3,
+   "failedAttempts": 0,
+   "errors": [],
+   "statusMatches": true,
+   "applicableCriteriaMatch": true,
+   "scores": [
+    77.8,
+    77.8,
+    77.8
+   ],
+   "criteria": [
+    {
+     "id": "DRYING_GAS",
+     "expected": 3,
+     "levels": [
+      1,
+      1,
+      1
+     ],
+     "exact": 0,
+     "withinOne": 0,
+     "stable": true,
+     "justifications": [
+      "Durante el secado la temperatura subió fuera del ritmo recomendado casi todo el tiempo, aunque corregiste el gas al menos una vez."
+     ],
+     "internalNameJustifications": []
+    },
+    {
+     "id": "RISE_TO_FIRST_CRACK",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "La temperatura siguió subiendo sin estancamientos y el primer crack llegó en 10 minutos, lo cual está dentro del rango deseado.",
+      "La temperatura siguió subiendo sin quedarse quieta y el primer crack llegó entre los 8 y los 12 minutos, como se espera."
+     ],
+     "internalNameJustifications": []
+    },
+    {
+     "id": "GAS_AFTER_FIRST_CRACK",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "Bajaste el gas a tiempo después del primer crack y la temperatura no llegó a 215 °C.",
+      "Bajaste el gas en 5 puntos en 30 segundos después del primer crack, evitando llegar al aviso de 215 °C."
+     ],
+     "internalNameJustifications": []
+    }
+   ],
+   "seconds": [
+    32.2,
+    30.8,
+    25.7
+   ]
+  },
+  {
+   "id": "drying_fast_slow_fix",
+   "description": "Secado muy rápido corregido bajando el gas a los 45 s.",
+   "completedRuns": 3,
+   "failedAttempts": 0,
+   "errors": [],
+   "statusMatches": true,
+   "applicableCriteriaMatch": true,
+   "scores": [
+    77.8,
+    77.8,
+    77.8
+   ],
+   "criteria": [
+    {
+     "id": "DRYING_GAS",
+     "expected": 2,
+     "levels": [
+      1,
+      1,
+      1
+     ],
+     "exact": 0,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "Durante el secado la temperatura subió fuera del ritmo recomendado casi todo el tiempo, aunque corregiste el gas al menos una vez.",
+      "Durante todo el secado la temperatura subió a buen ritmo sin que tuvieras que mover el gas."
+     ],
+     "internalNameJustifications": []
+    },
+    {
+     "id": "RISE_TO_FIRST_CRACK",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "El primer crack llegó en 10 min, dentro del rango deseado.",
+      "La temperatura siguió subiendo sin quedarse quieta y el primer crack llegó entre los 8 y los 12 minutos, como se espera."
+     ],
+     "internalNameJustifications": []
+    },
+    {
+     "id": "GAS_AFTER_FIRST_CRACK",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "Bajaste el gas a tiempo después del primer crack y la temperatura no llegó a 215 °C.",
+      "Bajaste el gas al tiempo para controlar la subida sin llegar al aviso de 215 °C."
+     ],
+     "internalNameJustifications": []
+    }
+   ],
+   "seconds": [
+    30.3,
+    17.4,
+    17.2
+   ]
+  },
+  {
+   "id": "drying_fast_wrong_way",
+   "description": "Secado muy rápido y el jugador sube el gas en vez de bajarlo.",
+   "completedRuns": 3,
+   "failedAttempts": 0,
+   "errors": [],
+   "statusMatches": true,
+   "applicableCriteriaMatch": true,
+   "scores": [
+    66.7,
+    66.7,
+    66.7
+   ],
+   "criteria": [
+    {
+     "id": "DRYING_GAS",
+     "expected": 0,
+     "levels": [
+      0,
+      0,
+      0
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "Durante el secado la temperatura subió fuera del ritmo recomendado y no corregiste el gas, o lo moviste al lado contrario.",
+      "Durante todo el secado la temperatura subió a buen ritmo sin que tuvieras que mover el gas."
+     ],
+     "internalNameJustifications": []
+    },
+    {
+     "id": "RISE_TO_FIRST_CRACK",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "El primer crack llegó en 10 min 6 s, dentro del rango deseado.",
+      "La temperatura siguió subiendo sin quedarse quieta y el primer crack llegó entre los 8 y los 12 minutos, como se espera."
+     ],
+     "internalNameJustifications": []
+    },
+    {
+     "id": "GAS_AFTER_FIRST_CRACK",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "Bajaste el gas 5 puntos en 30 s después del primer crack, evitando el aviso de 215 °C.",
+      "Bajaste el gas a tiempo después del primer crack y la temperatura no llegó a 215 °C."
+     ],
+     "internalNameJustifications": []
+    }
+   ],
+   "seconds": [
+    30.3,
+    16.6,
+    18.6
+   ]
+  },
+  {
+   "id": "drying_slow_late_fix",
+   "description": "Secado lento casi la mitad del tiempo; sube el gas tarde (85 s).",
+   "completedRuns": 3,
+   "failedAttempts": 0,
+   "errors": [],
+   "statusMatches": true,
+   "applicableCriteriaMatch": true,
+   "scores": [
+    77.8,
+    77.8,
+    77.8
+   ],
+   "criteria": [
+    {
+     "id": "DRYING_GAS",
+     "expected": 1,
+     "levels": [
+      1,
+      1,
+      1
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "Durante el secado la temperatura subió fuera del ritmo recomendado casi todo el tiempo, aunque corregiste el gas al menos una vez.",
+      "Durante todo el secado la temperatura subió a buen ritmo sin que tuvieras que mover el gas. Sin embargo, hubo una corrección tardía del gas en la dirección correcta, aunque llegó después de 60 segundos y antes de terminar el secado."
+     ],
+     "internalNameJustifications": []
+    },
+    {
+     "id": "RISE_TO_FIRST_CRACK",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "La temperatura siguió subiendo sin estancamiento y el primer crack llegó en 10 minutos, dentro del rango deseado de 8 a 12 minutos.",
+      "La temperatura siguió subiendo sin quedarse quieta y el primer crack llegó entre los 8 y los 12 minutos, como se espera."
+     ],
+     "internalNameJustifications": []
+    },
+    {
+     "id": "GAS_AFTER_FIRST_CRACK",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "Bajaste el gas a tiempo después del primer crack y la temperatura no llegó a 215 °C.",
+      "Bajaste el gas al tiempo para controlar la subida sin llegar al aviso de 215 °C. Bajaste el gas al menos 5 puntos en 30 segundos o menos después del primer crack."
+     ],
+     "internalNameJustifications": []
+    }
+   ],
+   "seconds": [
+    30.4,
+    27.4,
+    27.3
+   ]
+  },
+  {
+   "id": "first_crack_slightly_late",
+   "description": "Primer crack a los 12,5 min: medio minuto fuera de la ventana.",
+   "completedRuns": 3,
+   "failedAttempts": 0,
+   "errors": [],
+   "statusMatches": true,
+   "applicableCriteriaMatch": true,
+   "scores": [
+    88.9,
+    88.9,
+    88.9
+   ],
+   "criteria": [
+    {
+     "id": "DRYING_GAS",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "Durante el secado la temperatura subió a buen ritmo, entre 5 y 18 °C por minuto, y cuando se salió de ese ritmo corregiste el gas a tiempo.",
+      "Durante todo el secado la temperatura subió a buen ritmo sin que tuvieras que mover el gas."
+     ],
+     "internalNameJustifications": []
+    },
+    {
+     "id": "RISE_TO_FIRST_CRACK",
+     "expected": 2,
+     "levels": [
+      2,
+      2,
+      2
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "El primer crack llegó en 12 min 30 s, lo cual está dentro del rango permitido.",
+      "La temperatura se quedó quieta un rato corto, o el primer crack llegó un poco antes o después de los 8 a 12 minutos."
+     ],
+     "internalNameJustifications": []
+    },
+    {
+     "id": "GAS_AFTER_FIRST_CRACK",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "Bajaste el gas a tiempo después del primer crack y la temperatura no llegó a 215 °C.",
+      "Bajaste el gas en 5 puntos en 30 s después del primer crack, evitando el aviso de 215 °C."
+     ],
+     "internalNameJustifications": []
+    }
+   ],
+   "seconds": [
+    30.3,
+    18.9,
+    18.5
+   ]
+  },
+  {
+   "id": "first_crack_very_late",
+   "description": "Primer crack a los 14 min: dos minutos fuera de la ventana.",
+   "completedRuns": 3,
+   "failedAttempts": 0,
+   "errors": [],
+   "statusMatches": true,
+   "applicableCriteriaMatch": true,
+   "scores": [
+    77.8,
+    77.8,
+    77.8
+   ],
+   "criteria": [
+    {
+     "id": "DRYING_GAS",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "Durante el secado la temperatura subió a buen ritmo, entre 5 y 18 °C por minuto, y cuando se salió de ese ritmo corregiste el gas a tiempo.",
+      "Durante todo el secado la temperatura subió a buen ritmo sin que tuvieras que mover el gas."
+     ],
+     "internalNameJustifications": []
+    },
+    {
+     "id": "RISE_TO_FIRST_CRACK",
+     "expected": 1,
+     "levels": [
+      1,
+      1,
+      1
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "Hubo un estancamiento de 15 a 30 s, o el primer crack llegó fuera de la ventana por más de 1 min.",
+      "La temperatura se quedó quieta un buen rato, o el primer crack llegó lejos de los 8 a 12 minutos."
+     ],
+     "internalNameJustifications": []
+    },
+    {
+     "id": "GAS_AFTER_FIRST_CRACK",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "Bajaste el gas a tiempo después del primer crack y la temperatura no llegó a 215 °C.",
+      "Bajaste el gas al menos 5 puntos en 30 s o menos después del primer crack y no llegaste a 215 °C."
+     ],
+     "internalNameJustifications": []
+    }
+   ],
+   "seconds": [
+    30.3,
+    20.2,
+    20.7
+   ]
+  },
+  {
+   "id": "stall_medium",
+   "description": "La temperatura se queda plana 20 s antes del primer crack.",
+   "completedRuns": 3,
+   "failedAttempts": 0,
+   "errors": [],
+   "statusMatches": true,
+   "applicableCriteriaMatch": true,
+   "scores": [
+    77.8,
+    77.8,
+    77.8
+   ],
+   "criteria": [
+    {
+     "id": "DRYING_GAS",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "Durante el secado la temperatura subió a buen ritmo, entre 5 y 18 °C por minuto, y cuando se salió de ese ritmo corregiste el gas a tiempo.",
+      "Durante todo el secado la temperatura subió a buen ritmo sin que tuvieras que mover el gas."
+     ],
+     "internalNameJustifications": []
+    },
+    {
+     "id": "RISE_TO_FIRST_CRACK",
+     "expected": 1,
+     "levels": [
+      1,
+      1,
+      1
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "El primer crack llegó en 10 min 24 s, dentro del rango deseado.",
+      "La temperatura se quedó quieta un buen rato, o el primer crack llegó lejos de los 8 a 12 minutos."
+     ],
+     "internalNameJustifications": []
+    },
+    {
+     "id": "GAS_AFTER_FIRST_CRACK",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "Bajaste el gas a tiempo después del primer crack y la temperatura no llegó a 215 °C.",
+      "Bajaste el gas en 5 puntos en 30 s después del primer crack, evitando el aviso de 215 °C."
+     ],
+     "internalNameJustifications": []
+    }
+   ],
+   "seconds": [
+    30.3,
+    19.7,
+    18.8
+   ]
+  },
+  {
+   "id": "baked_stall",
+   "description": "La temperatura se queda plana 40 s antes del primer crack (horneado).",
+   "completedRuns": 3,
+   "failedAttempts": 0,
+   "errors": [],
+   "statusMatches": true,
+   "applicableCriteriaMatch": true,
+   "scores": [
+    66.7,
+    66.7,
+    66.7
+   ],
+   "criteria": [
+    {
+     "id": "DRYING_GAS",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "Durante el secado la temperatura subió a buen ritmo, entre 5 y 18 °C por minuto, y cuando se salió de ese ritmo corregiste el gas a tiempo.",
+      "Durante todo el secado la temperatura subió a buen ritmo sin que tuvieras que mover el gas."
+     ],
+     "internalNameJustifications": []
+    },
+    {
+     "id": "RISE_TO_FIRST_CRACK",
+     "expected": 0,
+     "levels": [
+      0,
+      0,
+      0
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "El tueste llegó al primer crack en 10 min 24 s, dentro del rango deseado.",
+      "La temperatura se quedó quieta tanto tiempo que el café se puede hornear, o el tueste no llegó al primer crack."
+     ],
+     "internalNameJustifications": []
+    },
+    {
+     "id": "GAS_AFTER_FIRST_CRACK",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "Bajaste el gas a tiempo después del primer crack y la temperatura no llegó a 215 °C.",
+      "Bajaste el gas al tiempo para controlar la subida sin llegar al aviso de 215 °C."
+     ],
+     "internalNameJustifications": []
+    }
+   ],
+   "seconds": [
+    30.4,
+    18.7,
+    22.5
+   ]
+  },
+  {
+   "id": "gas_drop_late",
+   "description": "Baja el gas 60 s después del primer crack.",
+   "completedRuns": 3,
+   "failedAttempts": 0,
+   "errors": [],
+   "statusMatches": true,
+   "applicableCriteriaMatch": true,
+   "scores": [
+    88.9,
+    88.9,
+    88.9
+   ],
+   "criteria": [
+    {
+     "id": "DRYING_GAS",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "Durante todo el secado la temperatura subió a buen ritmo sin que tuvieras que mover el gas."
+     ],
+     "internalNameJustifications": []
+    },
+    {
+     "id": "RISE_TO_FIRST_CRACK",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "El primer crack llegó en 10 min, dentro del rango deseado."
+     ],
+     "internalNameJustifications": []
+    },
+    {
+     "id": "GAS_AFTER_FIRST_CRACK",
+     "expected": 2,
+     "levels": [
+      2,
+      2,
+      2
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "Bajaste el gas a tiempo, 60 s después del primer crack, para controlar la subida sin llegar al aviso de 215 °C.",
+      "Bajaste el gas en 60 s después del primer crack, lo cual es dentro del rango permitido."
+     ],
+     "internalNameJustifications": []
+    }
+   ],
+   "seconds": [
+    28.3,
+    21.3,
+    19.2
+   ]
+  },
+  {
+   "id": "gas_drop_very_late",
+   "description": "Baja el gas 110 s después del primer crack.",
+   "completedRuns": 3,
+   "failedAttempts": 0,
+   "errors": [],
+   "statusMatches": true,
+   "applicableCriteriaMatch": true,
+   "scores": [
+    77.8,
+    77.8,
+    77.8
+   ],
+   "criteria": [
+    {
+     "id": "DRYING_GAS",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "Durante todo el secado la temperatura subió a buen ritmo sin que tuvieras que mover el gas."
+     ],
+     "internalNameJustifications": []
+    },
+    {
+     "id": "RISE_TO_FIRST_CRACK",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "El primer crack llegó en 10 min, dentro del rango deseado."
+     ],
+     "internalNameJustifications": []
+    },
+    {
+     "id": "GAS_AFTER_FIRST_CRACK",
+     "expected": 1,
+     "levels": [
+      1,
+      1,
+      1
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "Bajaste el gas a tiempo después del primer crack para controlar la subida sin llegar al aviso de 215 °C.",
+      "Bajaste el gas a tiempo después del primer crack para controlar la subida."
+     ],
+     "internalNameJustifications": []
+    }
+   ],
+   "seconds": [
+    21.3,
+    19.2,
+    22.0
+   ]
+  },
+  {
+   "id": "gas_small_drop",
+   "description": "En el primer crack baja el gas solo 2 puntos.",
+   "completedRuns": 3,
+   "failedAttempts": 0,
+   "errors": [],
+   "statusMatches": true,
+   "applicableCriteriaMatch": true,
+   "scores": [
+    88.9,
+    88.9,
+    88.9
+   ],
+   "criteria": [
+    {
+     "id": "DRYING_GAS",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "Durante el secado la temperatura subió a buen ritmo, entre 5 y 18 °C por minuto, y cuando se salió de ese ritmo corregiste el gas a tiempo.",
+      "Durante todo el secado la temperatura subió a buen ritmo sin que tuvieras que mover el gas."
+     ],
+     "internalNameJustifications": []
+    },
+    {
+     "id": "RISE_TO_FIRST_CRACK",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "El primer crack llegó en 10 min, dentro del rango deseado.",
+      "La temperatura siguió subiendo sin quedarse quieta y el primer crack llegó entre los 8 y los 12 minutos, como se espera."
+     ],
+     "internalNameJustifications": []
+    },
+    {
+     "id": "GAS_AFTER_FIRST_CRACK",
+     "expected": 2,
+     "levels": [
+      2,
+      2,
+      2
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "Bajaste el gas después del primer crack, pero con algo de demora o menos de lo necesario.",
+      "Bajaste el gas en 30 s después del primer crack, lo cual es adecuado."
+     ],
+     "internalNameJustifications": []
+    }
+   ],
+   "seconds": [
+    30.8,
+    31.2,
+    24.2
+   ]
+  },
+  {
+   "id": "gas_raised_after_crack",
+   "description": "En el primer crack sube el gas en vez de bajarlo.",
+   "completedRuns": 3,
+   "failedAttempts": 0,
+   "errors": [],
+   "statusMatches": true,
+   "applicableCriteriaMatch": true,
+   "scores": [
+    66.7,
+    66.7,
+    66.7
+   ],
+   "criteria": [
+    {
+     "id": "DRYING_GAS",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "Durante el secado la temperatura subió a buen ritmo, entre 5 y 18 °C por minuto, y cuando se salió de ese ritmo corregiste el gas a tiempo.",
+      "Durante todo el secado la temperatura subió a buen ritmo sin que tuvieras que mover el gas."
+     ],
+     "internalNameJustifications": []
+    },
+    {
+     "id": "RISE_TO_FIRST_CRACK",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "El primer crack llegó en 10 min, dentro del rango deseado.",
+      "La temperatura siguió subiendo sin quedarse quieta y el primer crack llegó entre los 8 y los 12 minutos, como se espera."
+     ],
+     "internalNameJustifications": []
+    },
+    {
+     "id": "GAS_AFTER_FIRST_CRACK",
+     "expected": 0,
+     "levels": [
+      0,
+      0,
+      0
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "Después del primer crack no bajaste el gas, o lo subiste, justo cuando el grano empieza a generar calor propio.",
+      "No bajaste el gas después del primer crack, lo que podría haber controlado la subida de la temperatura."
+     ],
+     "internalNameJustifications": []
+    }
+   ],
+   "seconds": [
+    30.8,
+    31.0,
+    27.2
+   ]
+  },
+  {
+   "id": "short_development_gas_lowered",
+   "description": "Descarga 25 s después del primer crack, pero el gas ya se había bajado 5 puntos en el primer crack: el gas después del crack sí se califica.",
+   "completedRuns": 3,
+   "failedAttempts": 0,
+   "errors": [],
+   "statusMatches": true,
+   "applicableCriteriaMatch": true,
+   "scores": [
+    100.0,
+    100.0,
+    100.0
+   ],
+   "criteria": [
+    {
+     "id": "DRYING_GAS",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "Durante el secado la temperatura subió a buen ritmo, entre 5 y 18 °C por minuto, y cuando se salió de ese ritmo corregiste el gas a tiempo.",
+      "Durante todo el secado la temperatura subió a buen ritmo sin que tuvieras que mover el gas."
+     ],
+     "internalNameJustifications": []
+    },
+    {
+     "id": "RISE_TO_FIRST_CRACK",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "El primer crack llegó en 10 min, dentro del rango deseado.",
+      "La temperatura siguió subiendo sin quedarse quieta y el primer crack llegó entre los 8 y los 12 minutos, como se espera."
+     ],
+     "internalNameJustifications": []
+    },
+    {
+     "id": "GAS_AFTER_FIRST_CRACK",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "Bajaste el gas a tiempo después del primer crack y la temperatura no llegó a 215 °C.",
+      "Bajaste el gas en 5 puntos en 25 s después del primer crack, evitando el aviso de 215 °C."
+     ],
+     "internalNameJustifications": []
+    }
+   ],
+   "seconds": [
+    30.9,
+    26.1,
+    30.9
+   ]
+  },
+  {
+   "id": "alerts_reacted",
+   "description": "Tueste correcto que además responde a las dos alertas que recibe (baja el gas y descarga).",
+   "completedRuns": 3,
+   "failedAttempts": 0,
+   "errors": [],
+   "statusMatches": true,
+   "applicableCriteriaMatch": true,
+   "scores": [
+    100.0,
+    100.0,
+    100.0
+   ],
+   "criteria": [
+    {
+     "id": "DRYING_GAS",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "Durante el secado la temperatura subió a buen ritmo, entre 5 y 18 °C por minuto, y cuando se salió de ese ritmo corregiste el gas a tiempo."
+     ],
+     "internalNameJustifications": []
+    },
+    {
+     "id": "RISE_TO_FIRST_CRACK",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "La temperatura siguió subiendo sin quedarse quieta y el primer crack llegó entre los 8 y los 12 minutos, como se espera."
+     ],
+     "internalNameJustifications": []
+    },
+    {
+     "id": "GAS_AFTER_FIRST_CRACK",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "Bajaste el gas a tiempo después del primer crack y la temperatura no llegó a 215 °C."
+     ],
+     "internalNameJustifications": []
+    },
+    {
+     "id": "ALERT_REACTION",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "Reaccionaste como se esperaba a casi todas las alertas del tueste."
+     ],
+     "internalNameJustifications": []
+    }
+   ],
+   "seconds": [
+    31.2,
+    30.8,
+    30.9
+   ]
+  },
+  {
+   "id": "slow_alert_reacted",
+   "description": "Tueste lento: a los 9 min suena el aviso de tueste lento y el jugador sube el gas a los 8 s; el primer crack llega a los 12,5 min.",
+   "completedRuns": 3,
+   "failedAttempts": 0,
+   "errors": [],
+   "statusMatches": true,
+   "applicableCriteriaMatch": true,
+   "scores": [
+    91.7,
+    91.7,
+    91.7
+   ],
+   "criteria": [
+    {
+     "id": "DRYING_GAS",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "Durante el secado la temperatura subió a buen ritmo, entre 5 y 18 °C por minuto, y cuando se salió de ese ritmo corregiste el gas a tiempo.",
+      "Durante todo el secado la temperatura subió a buen ritmo sin que tuvieras que mover el gas."
+     ],
+     "internalNameJustifications": []
+    },
+    {
+     "id": "RISE_TO_FIRST_CRACK",
+     "expected": 2,
+     "levels": [
+      2,
+      2,
+      2
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "El primer crack llegó en 12 min, dentro del rango deseado.",
+      "La temperatura se quedó quieta un rato corto, o el primer crack llegó un poco antes o después de los 8 a 12 minutos."
+     ],
+     "internalNameJustifications": []
+    },
+    {
+     "id": "GAS_AFTER_FIRST_CRACK",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "Bajaste el gas a tiempo después del primer crack y la temperatura no llegó a 215 °C.",
+      "Bajaste el gas al tiempo, evitando que llegara a 215 °C."
+     ],
+     "internalNameJustifications": []
+    },
+    {
+     "id": "ALERT_REACTION",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "Reaccionaste como se esperaba a casi todas las alertas del tueste.",
+      "Respondiste correctamente a la alerta en solo 8 segundos."
+     ],
+     "internalNameJustifications": []
+    }
+   ],
+   "seconds": [
+    31.1,
+    31.7,
+    30.5
+   ]
+  },
+  {
+   "id": "alerts_ignored",
+   "description": "Tueste correcto que no responde a ninguna de las tres alertas que recibe.",
+   "completedRuns": 3,
+   "failedAttempts": 0,
+   "errors": [],
+   "statusMatches": true,
+   "applicableCriteriaMatch": true,
+   "scores": [
+    75.0,
+    75.0,
+    75.0
+   ],
+   "criteria": [
+    {
+     "id": "DRYING_GAS",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "Durante el secado la temperatura subió a buen ritmo, entre 5 y 18 °C por minuto, y cuando se salió de ese ritmo corregiste el gas a tiempo."
+     ],
+     "internalNameJustifications": []
+    },
+    {
+     "id": "RISE_TO_FIRST_CRACK",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "La temperatura siguió subiendo sin quedarse quieta y el primer crack llegó entre los 8 y los 12 minutos, como se espera."
+     ],
+     "internalNameJustifications": []
+    },
+    {
+     "id": "GAS_AFTER_FIRST_CRACK",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "Bajaste el gas a tiempo después del primer crack y la temperatura no llegó a 215 °C."
+     ],
+     "internalNameJustifications": []
+    },
+    {
+     "id": "ALERT_REACTION",
+     "expected": 0,
+     "levels": [
+      0,
+      0,
+      0
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "Casi no reaccionaste a las alertas del tueste: cuando aparezca una, revisa el gas en los 20 segundos siguientes."
+     ],
+     "internalNameJustifications": []
+    }
+   ],
+   "seconds": [
+    30.9,
+    31.1,
+    30.8
+   ]
+  },
+  {
+   "id": "raw",
+   "description": "Crudo: descarga a los 5 min sin llegar al fin del secado; solo aplica el secado.",
+   "completedRuns": 3,
+   "failedAttempts": 0,
+   "errors": [],
+   "statusMatches": true,
+   "applicableCriteriaMatch": true,
+   "scores": [
+    100.0,
+    100.0,
+    100.0
+   ],
+   "criteria": [
+    {
+     "id": "DRYING_GAS",
+     "expected": 3,
+     "levels": [
+      3,
+      3,
+      3
+     ],
+     "exact": 3,
+     "withinOne": 3,
+     "stable": true,
+     "justifications": [
+      "Durante todo el secado la temperatura subió a buen ritmo sin que tuvieras que mover el gas."
+     ],
+     "internalNameJustifications": []
+    }
+   ],
+   "seconds": [
+    15.9,
+    13.8,
+    12.4
+   ]
+  },
+  {
+   "id": "auto",
+   "description": "Tueste correcto en modo automático: no hay decisiones del jugador que calificar.",
+   "completedRuns": 3,
+   "failedAttempts": 0,
+   "errors": [],
+   "statusMatches": true,
+   "applicableCriteriaMatch": true,
+   "scores": [
+    null,
+    null,
+    null
+   ],
+   "criteria": [],
+   "seconds": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ ]
+}

@@ -11,6 +11,8 @@ class VoiceMessages:
 
     abstention: str
     unavailable: str
+    # Mientras el servicio termina de arrancar y cargar los modelos.
+    warming_up: str
     errors: dict[VoiceErrorCode, str]
 
     @classmethod
@@ -18,10 +20,10 @@ class VoiceMessages:
         data = json.loads(path.read_text(encoding="utf-8"))
         errors = data.get("errors") or {}
         missing = [code.value for code in VoiceErrorCode if not isinstance(errors.get(code.value), str)]
-        texts = [data.get("abstention"), data.get("unavailable")]
+        texts = [data.get("abstention"), data.get("unavailable"), data.get("warming_up")]
         if missing or not all(isinstance(text, str) and text.strip() for text in texts):
-            raise ValueError(f"{path.name} is missing voice messages: {missing or 'abstention/unavailable'}")
-        return cls(data["abstention"], data["unavailable"], {code: errors[code.value] for code in VoiceErrorCode})
+            raise ValueError(f"{path.name} is missing voice messages: {missing or 'abstention/unavailable/warming_up'}")
+        return cls(data["abstention"], data["unavailable"], data["warming_up"], {code: errors[code.value] for code in VoiceErrorCode})
 
     def error(self, code: VoiceErrorCode) -> str:
         return self.errors[code]

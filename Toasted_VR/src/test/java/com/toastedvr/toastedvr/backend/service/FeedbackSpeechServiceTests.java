@@ -85,6 +85,17 @@ class FeedbackSpeechServiceTests {
     }
 
     @Test
+    void readsTheScoreWhenNeitherTheSessionNorThePlayerHasALevel() {
+        player.updateKnowledgeLevel(null);
+        RoastingSession sessionWithoutLevel = sessionPlayedAt(null);
+        when(sessions.getOwnedSession(USER_ID, SESSION_ID)).thenReturn(sessionWithoutLevel);
+        when(feedbackClient.generateFeedback(any(), any())).thenReturn(FEEDBACK);
+
+        assertThat(service().spokenText(USER_ID, SESSION_ID)).contains(FEEDBACK);
+        verify(feedbackClient).generateFeedback(sessionWithoutLevel, null);
+    }
+
+    @Test
     void cutsALongTextAtTheLastSentenceThatFits() {
         properties.setSpeechMaxChars(64);
         when(feedbackClient.generateFeedback(any(), any())).thenReturn(FEEDBACK);

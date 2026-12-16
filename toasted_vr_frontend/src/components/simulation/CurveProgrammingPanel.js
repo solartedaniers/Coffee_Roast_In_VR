@@ -8,7 +8,7 @@ import { TARGET_TEMP_MIN_C, TARGET_TEMP_MAX_C } from '../../domain/roasting/Roas
 // el operador define temperaturas de referencia. Solo presentación:
 // no aplica las curvas a ningún tueste todavía (ver RoastCurveProfile.js).
 // ================================================================
-export default function CurveProgrammingPanel({ texts, isOpen, onClose, curves, onChangeCurve }) {
+function CurveProgrammingPanel({ texts, isOpen, onClose, curves, onChangeCurve }) {
   if (!isOpen) return null;
 
   return (
@@ -56,3 +56,6 @@ export default function CurveProgrammingPanel({ texts, isOpen, onClose, curves, 
     </div>
   );
 }
+
+// Memorizado: no cambia con cada tick del tueste y así no se vuelve a dibujar.
+export default React.memo(CurveProgrammingPanel);

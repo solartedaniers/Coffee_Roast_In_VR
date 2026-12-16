@@ -12,6 +12,8 @@ COPY src src
 # entrypoint.sh replaces it at container startup, so the same image works
 # for any REACT_APP_API_BASE_URL without rebuilding.
 ENV REACT_APP_API_BASE_URL=__RUNTIME_API_BASE_URL__
+ARG REACT_APP_SIMULATION_RUNNER=worker
+ENV REACT_APP_SIMULATION_RUNNER=$REACT_APP_SIMULATION_RUNNER
 RUN npm run build
 
 FROM nginx:alpine

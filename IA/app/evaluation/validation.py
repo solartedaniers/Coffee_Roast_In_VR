@@ -1,10 +1,11 @@
 """Validación de la rúbrica contra casos con nivel esperado (eval/evaluation/cases.json).
 
-Mide sobre el mismo calificador que usa el servicio el acuerdo con el nivel esperado (exacto y a un nivel
+Mide sobre el mismo servicio (reglas + justificación del modelo) el acuerdo con el nivel esperado (exacto y a un nivel
 de distancia) y la repetibilidad, corriendo cada caso varias veces con la misma traza. También revisa que
 ninguna justificación que vería el jugador traiga nombres internos y de dónde salió cada una.
 """
 import json
+import statistics
 import time
 from collections import Counter
 from collections.abc import Callable
@@ -14,15 +15,12 @@ from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
 from app.evaluation.contracts import EvaluationRequest, EvaluationResponse, EvaluationStatus
-from app.evaluation.grader import GradingUnavailable
 from app.evaluation.justification_guard import JustificationGuard
 from app.evaluation.rubric import CriterionId
 from app.evaluation.service import RoastEvaluationService
 from app.evaluation.synthetic_trace import SyntheticTrace
 
 PERCENT_DECIMALS = 1
-QUOTA_STATUS = "429"
-STOPPED_BY_QUOTA = "GROQ_QUOTA_EXHAUSTED"
 
 
 class ValidationCase(BaseModel):
@@ -44,84 +42,48 @@ def load_cases(path: Path) -> list[ValidationCase]:
     return [ValidationCase.of(raw) for raw in json.loads(path.read_text(encoding="utf-8"))["cases"]]
 
 
-class QuotaExhausted(Exception):
-    """Una corrida agotó todos sus reintentos con 429: ya no es el límite por minuto sino el diario."""
-
-
 class ValidationRunner:
-    def __init__(self, service: RoastEvaluationService, runs: int, pause_seconds: float = 0, retries: int = 0,
-                 sleep: Callable[[float], None] = time.sleep, progress: Callable[[str], None] = lambda message: None):
+    def __init__(self, service: RoastEvaluationService, runs: int, budget_seconds: float,
+                 progress: Callable[[str], None] = lambda message: None, clock: Callable[[], float] = time.perf_counter):
         self.service = service
         self.runs = runs
-        self.pause_seconds = pause_seconds
-        self.retries = retries
-        self.sleep = sleep
+        # Lo que espera el backend antes de cortar la calificación.
+        self.budget_seconds = budget_seconds
+        self.clock = clock
         self.progress = progress
         self.guard = JustificationGuard(service.rubric)
-        service.justifications.pace_rewrites(pause_seconds, sleep)
 
     def run(self, cases: list[ValidationCase], on_case: Callable[[dict], None] = lambda report: None) -> dict:
         """Llama a on_case con el reporte parcial después de cada caso, para no perder lo medido si se corta."""
         sources_before = Counter(self.service.justifications.sources)
         results = []
-        stopped_reason = None
         for index, case in enumerate(cases, start=1):
             self.progress(f"[{index}/{len(cases)}] {case.trace.id}")
-            result, exhausted = self._run_case(case)
-            results.append(result)
-            if exhausted:
-                stopped_reason = STOPPED_BY_QUOTA
-                self.progress(f"Groq sin cuota (429 en todos los reintentos): me detengo en {case.trace.id}")
-            report = self._report(cases, results, sources_before, stopped_reason)
-            on_case(report)
-            if exhausted:
-                break
-        return self._report(cases, results, sources_before, stopped_reason)
+            results.append(self._run_case(case))
+            on_case(self._report(cases, results, sources_before))
+        return self._report(cases, results, sources_before)
 
-    def _report(self, cases: list[ValidationCase], results: list[dict], sources_before: Counter,
-                stopped_reason: str | None) -> dict:
+    def _report(self, cases: list[ValidationCase], results: list[dict], sources_before: Counter) -> dict:
         summary = summarize(results, self.runs)
+        summary["timing"] = timing([seconds for result in results for seconds in result["seconds"]],
+                                   self.budget_seconds)
         summary["justificationSources"] = dict(sorted(
             (self.service.justifications.sources - sources_before).items()))
-        return {"runs": self.runs, "plannedCases": len(cases), "stoppedReason": stopped_reason,
-                "summary": summary, "cases": list(results)}
+        return {"runs": self.runs, "plannedCases": len(cases), "summary": summary, "cases": list(results)}
 
-    def _run_case(self, case: ValidationCase) -> tuple[dict, bool]:
-        responses = []
-        failures = []
-        exhausted = False
-        for run in range(1, self.runs + 1):
-            try:
-                response = self._evaluate(case, failures)
-            except QuotaExhausted:
-                exhausted = True
-                break
-            if response is not None:
-                responses.append(response)
-            self.progress(f"  corrida {run}/{self.runs}: {'ok' if response is not None else 'sin respuesta'}")
-        facts = self.service.extractor.extract(case.trace.trace())
-        result = describe_case(case, responses, failures,
-                               lambda criterion_id, text: self.guard.has_internal_names(text, facts.get(criterion_id)))
-        return result, exhausted
-
-    def _evaluate(self, case: ValidationCase, failures: list[str]) -> EvaluationResponse | None:
+    def _run_case(self, case: ValidationCase) -> dict:
         request = EvaluationRequest(trace=case.trace.trace())
-        errors = []
-        for attempt in range(self.retries + 1):
-            try:
-                response = self.service.evaluate(request)
-                if response.status is EvaluationStatus.COMPLETED:
-                    self.sleep(self.pause_seconds)
-                return response
-            except GradingUnavailable as error:
-                errors.append(str(error))
-                failures.append(str(error))
-                self.progress(f"  error (intento {attempt + 1}/{self.retries + 1}): {error}")
-                # Groq limita los tokens por minuto: se espera más en cada reintento.
-                self.sleep(self.pause_seconds * (attempt + 2))
-        if self.retries > 0 and all(QUOTA_STATUS in error for error in errors):
-            raise QuotaExhausted(errors[-1])
-        return None
+        responses = []
+        seconds = []
+        for run in range(1, self.runs + 1):
+            start = self.clock()
+            responses.append(self.service.evaluate(request))
+            seconds.append(round(self.clock() - start, PERCENT_DECIMALS))
+            self.progress(f"  corrida {run}/{self.runs}: {seconds[-1]} s")
+        facts = self.service.extractor.extract(case.trace.trace())
+        result = describe_case(case, responses, [],
+                               lambda criterion_id, text: self.guard.has_internal_names(text, facts.get(criterion_id)))
+        return result | {"seconds": seconds}
 
 
 def describe_case(case: ValidationCase, responses: list[EvaluationResponse], failures: list[str],
@@ -159,6 +121,19 @@ def describe_case(case: ValidationCase, responses: list[EvaluationResponse], fai
             "internalNameJustifications": [text for text in justifications[criterion_id]
                                            if has_internal_names(criterion_id, text)],
         } for criterion_id, expected in case.expected.items()],
+    }
+
+
+def timing(seconds: list[float], budget_seconds: float) -> dict:
+    """Tiempo de cada calificación completa (hechos, reglas y justificación) contra lo que espera el backend."""
+    return {
+        "evaluations": len(seconds),
+        "p50Seconds": round(statistics.median(seconds), PERCENT_DECIMALS) if seconds else None,
+        "p95Seconds": round(statistics.quantiles(seconds, n=20, method="inclusive")[18], PERCENT_DECIMALS)
+        if len(seconds) > 1 else None,
+        "maxSeconds": max(seconds, default=None),
+        "budgetSeconds": budget_seconds,
+        "overBudget": sum(value > budget_seconds for value in seconds),
     }
 
 

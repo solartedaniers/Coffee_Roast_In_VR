@@ -172,6 +172,12 @@ button {
   padding: 32px;
 }
 
+/* Pantalla de "Encender horno": sin relleno abajo del marco ni de la página, para que quepa sin scroll en ventanas bajas. */
+.app-shell:has(.sim-layout-idle),
+.app-frame-wide:has(.sim-layout-idle) {
+  padding-bottom: 0;
+}
+
 .admin-page-frame {
   position: relative;
   z-index: 1;

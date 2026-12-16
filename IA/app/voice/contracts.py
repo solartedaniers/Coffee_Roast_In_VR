@@ -40,7 +40,7 @@ class AnswerStatus(StrEnum):
     ANSWERED = "ANSWERED"
     # No hay evidencia en las fuentes ni en el estado del tueste: se dice que no se sabe.
     ABSTAINED = "ABSTAINED"
-    # Groq u otro paso necesario falló: se responde la frase fija con su audio guardado.
+    # Ollama u otro paso necesario falló: se responde la frase fija con su audio guardado.
     UNAVAILABLE = "UNAVAILABLE"
 
 

@@ -9,6 +9,11 @@
   padding-bottom: 48px;
 }
 
+/* Antes de encender el horno todo cabe en pantalla: sin el relleno de abajo no aparece scroll solo por espacio vacío. */
+.sim-layout-idle {
+  padding-bottom: 0;
+}
+
 /* ----------------------------------------------------------------
    HEADER
    ---------------------------------------------------------------- */

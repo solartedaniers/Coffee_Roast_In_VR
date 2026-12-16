@@ -15,6 +15,10 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<10"]
+# Transcripción local: pip install -e ".[local-voice]"
+local-voice = ["faster-whisper>=1.2,<2"]
+# Análisis de la pregunta (QUESTION_ANALYZER=spacy|nltk): pip install -e ".[nlp]" y sus datos (ver README).
+nlp = ["spacy>=3.8,<4", "nltk>=3.9,<4"]
 
 [build-system]
 requires = ["setuptools>=75"]

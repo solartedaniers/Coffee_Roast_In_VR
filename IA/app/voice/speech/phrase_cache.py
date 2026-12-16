@@ -1,7 +1,7 @@
 """Audio guardado de las frases fijas (no disponible y abstención).
 
-Se generan una vez y se guardan en memoria y en disco: si Groq o Internet fallan el jugador igual
-escucha una respuesta, y la abstención no gasta caracteres de Azure cada vez que se repite.
+Se generan una vez y se guardan en memoria y en disco: si el modelo falla el jugador igual escucha una
+respuesta al instante, y la abstención no se vuelve a sintetizar cada vez que se repite.
 """
 import hashlib
 import logging
@@ -11,15 +11,15 @@ from pathlib import Path
 from app.voice.audio import wave_sample_rate
 from app.voice.deadline import Deadline
 from app.voice.speech.base import SynthesizedAudio
-from app.voice.speech.chain import SpeechChain
+from app.voice.speech.output import SpeechOutput
 
 log = logging.getLogger(__name__)
 SEPARATOR = "|"
 
 
 class PhraseAudioCache:
-    def __init__(self, chain: SpeechChain, cache_dir: Path, voice_signature: str):
-        self.chain = chain
+    def __init__(self, output: SpeechOutput, cache_dir: Path, voice_signature: str):
+        self.output = output
         self.cache_dir = cache_dir
         # Cambiar de voz o de formato invalida lo guardado.
         self.voice_signature = voice_signature
@@ -54,7 +54,7 @@ class PhraseAudioCache:
         return None
 
     def _synthesize(self, key: str, text: str, deadline: Deadline) -> SynthesizedAudio | None:
-        audio = self.chain.speak(text, deadline)
+        audio = self.output.speak(text, deadline)
         if audio is None:
             return None
         try:

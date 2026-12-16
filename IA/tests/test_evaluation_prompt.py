@@ -1,5 +1,6 @@
 from app.config import SERVICE_ROOT
 from app.evaluation.facts import DecisionFactsExtractor
+from app.evaluation.level_rules import LevelRules
 from app.evaluation.prompt import RubricPromptBuilder
 from app.evaluation.rubric import CriterionId, Rubric
 from tests.support.recorded_sessions import SNAPSHOTS_DIR, read_snapshot
@@ -9,7 +10,9 @@ RUBRIC = Rubric.from_file(SERVICE_ROOT / "config" / "roast_rubric.json")
 
 
 def good_prompt():
-    return RubricPromptBuilder(RUBRIC).build(DecisionFactsExtractor(RUBRIC).extract(trace()))
+    facts = DecisionFactsExtractor(RUBRIC).extract(trace())
+    levels = {criterion_id: LevelRules(RUBRIC).level(criterion_id, values) for criterion_id, values in facts.items()}
+    return RubricPromptBuilder(RUBRIC).justify(facts, levels)
 
 
 def test_the_prompt_matches_the_snapshot_of_the_correct_roast():
@@ -31,8 +34,16 @@ def test_the_schema_only_asks_for_the_applicable_criteria():
     criteria = schema["properties"]["criteria"]
     assert criteria["required"] == ["DRYING_GAS", "ALERT_REACTION"]
     assert criteria["additionalProperties"] is False
-    level = criteria["properties"]["DRYING_GAS"]["properties"]["level"]
-    assert level == {"type": "integer", "enum": [0, 1, 2, 3]}
+    assert criteria["properties"]["DRYING_GAS"]["required"] == ["justification"]
+
+
+def test_the_model_gets_the_decided_level_with_its_meaning():
+    prompt = RubricPromptBuilder(RUBRIC).justify({CriterionId.ALERT_REACTION: {"reactedPercent": 50}},
+                                                 {CriterionId.ALERT_REACTION: 1})
+
+    level_text = RUBRIC.render(RUBRIC.criterion(CriterionId.ALERT_REACTION).levels[1])
+    assert f"{RUBRIC.prompt_labels.assigned_level}: 1 / 3. {level_text}" in prompt.user
+    assert "con reglas" in prompt.system
 
 
 if __name__ == "__main__":

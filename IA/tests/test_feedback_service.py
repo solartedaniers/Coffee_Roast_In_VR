@@ -3,7 +3,7 @@ import pytest
 from app.contracts import RoastFeedbackRequest
 from app.feedback.cache import FeedbackCache
 from app.feedback.prompt_builder import FeedbackPromptBuilder
-from app.feedback.providers.chain import GeneratedFeedback
+from app.feedback.providers.generator import GeneratedFeedback
 from app.feedback.service import FeedbackService
 from app.roast_reference import DevelopmentTimeRange
 from tests.support.recorded_sessions import ALL
@@ -36,14 +36,14 @@ def builder(settings):
 
 def service(builder, chain, retriever=None, cache=None):
     return FeedbackService(retriever or FakeRetriever(["Fragmento uno.", "Fragmento dos."]), builder, chain,
-                           cache or FeedbackCache(86400, 500), "groq:openai/gpt-oss-120b")
+                           cache or FeedbackCache(86400, 500), "ollama:phi4-mini")
 
 
 def test_generates_feedback_with_the_level_sent_by_the_backend(builder):
     recorded = ALL[0]
     session = recorded.request.model_copy(update={"knowledge_level": recorded.level})
     retriever = FakeRetriever(recorded.context)
-    chain = FakeChain(GeneratedFeedback("Buen tueste.", "groq"))
+    chain = FakeChain(GeneratedFeedback("Buen tueste.", "ollama"))
 
     feedback = service(builder, chain, retriever).generate_feedback(session)
 
@@ -57,11 +57,11 @@ def test_answers_none_when_no_provider_answers(builder):
 
 
 def test_answers_none_when_the_session_cannot_be_described(builder):
-    assert service(builder, FakeChain(GeneratedFeedback("x", "groq"))).generate_feedback(RoastFeedbackRequest()) is None
+    assert service(builder, FakeChain(GeneratedFeedback("x", "ollama"))).generate_feedback(RoastFeedbackRequest()) is None
 
 
 def test_reuses_cached_feedback_without_calling_the_providers_again(builder):
-    chain = FakeChain(GeneratedFeedback("Buen tueste.", "groq"))
+    chain = FakeChain(GeneratedFeedback("Buen tueste.", "ollama"))
     feedback_service = service(builder, chain)
 
     first = feedback_service.generate_feedback(ALL[0].request)

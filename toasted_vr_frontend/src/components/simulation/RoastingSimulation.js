@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo, startTransition } from 'react';
 import './RoastingSimulation.css';
 import ProfileSettings from '../ProfileSettings';
 import ManualControlPanel from './ManualControlPanel';
@@ -38,9 +38,12 @@ import RoastQualityEvaluator from '../../domain/roasting/RoastQualityEvaluator';
 import GrainAppearanceModel from '../../domain/roasting/GrainAppearanceModel';
 import KnowledgeLevelRules from '../../domain/roasting/KnowledgeLevelRules';
 import RoastCurveProfile from '../../domain/roasting/RoastCurveProfile';
-import RoastPacingProfile from '../../domain/roasting/RoastPacingProfile';
 import ChartSampleSelector from '../../domain/roasting/ChartSampleSelector';
 import RoastSimulationEngine from '../../domain/roasting/RoastSimulationEngine';
+import PerformanceProbe from '../../utils/PerformanceProbe';
+import { performanceProbeEnabled, simulationRunnerMode } from '../../config/env';
+import SimulationRunnerFactory from '../../domain/roasting/SimulationRunnerFactory';
+import { SIMULATION_COMMANDS } from '../../domain/roasting/SimulationCommands';
 
 // Valores de ejemplo para las 3 curvas de "Programación de Curvas" —
 // reutilizan constantes de dominio ya existentes en vez de inventar
@@ -123,7 +126,7 @@ export default function RoastingSimulation({
   const [chartStepC, setChartStepC] = useState(CHART_VERTICAL_STEP_C);
   const [showAlarmAlert, setShowAlarmAlert] = useState(false);
 
-  const intervalRef = useRef(null);
+  const runnerRef = useRef(null);
   const crackFiredRef = useRef(false);
   const secondCrackFiredRef = useRef(false);
   const burnedFiredRef = useRef(false);
@@ -134,31 +137,42 @@ export default function RoastingSimulation({
     latestSimRef.current = simState;
   }, [simState]);
 
-  const stopInterval = useCallback(() => {
-    clearInterval(intervalRef.current);
-    intervalRef.current = null;
-  }, []);
-
-  // ── Tick de la simulación ───────────────────────────────────────
-  const runTick = useCallback(() => {
-    setSimState(RoastSimulationEngine.tick);
-  }, []);
-
-  // LISTO ya NO detiene el reloj: el aire debe seguir respondiendo a la
-  // potencia (subir o bajar) hasta que el usuario decida cargar el café —
-  // llegar a la temperatura de carga solo enciende la alerta visual
-  // (showChargeOvershootAlert, ya reacciona sola a la fase LISTO).
-
-  // La transición CHARGE_DIP → ROASTING ocurre sola dentro de runTick (no
-  // por un clic del usuario, a diferencia de handleStartPreheat/
-  // handleLoadBeans), así que es acá donde hay que acelerar el reloj real
-  // de vuelta al ritmo normal justo al entrar a tueste.
+  const probeRef = useRef(null);
   useEffect(() => {
-    if (simState.phase === PHASES.ROASTING && intervalRef.current) {
-      stopInterval();
-      intervalRef.current = setInterval(runTick, RoastPacingProfile.forPhase(PHASES.ROASTING).tickIntervalMs);
-    }
-  }, [simState.phase, stopInterval, runTick]);
+    if (!performanceProbeEnabled) return undefined;
+    const probe = new PerformanceProbe({ enabled: true });
+    probeRef.current = probe;
+    window.__roastPerf = probe;
+    probe.start();
+    return () => {
+      probe.stop();
+      delete window.__roastPerf;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (simState.phase === PHASES.CHARGE_DIP || simState.phase === PHASES.ROASTING) probeRef.current?.recordTick();
+  }, [simState.phase, simState.elapsedSeconds]);
+
+  // ── Reloj de la simulación ──────────────────────────────────────
+  // El runner lleva el estado y el reloj (en un Web Worker o en la página,
+  // según REACT_APP_SIMULATION_RUNNER) y avisa cada cambio con setSimState.
+  // El ritmo de cada fase lo decide SimulationClock con RoastPacingProfile.
+  useEffect(() => {
+    const runner = SimulationRunnerFactory.create({
+      mode: simulationRunnerMode,
+      initialState: latestSimRef.current,
+      onState: setSimState,
+    });
+    runnerRef.current = runner;
+    return () => runner.dispose();
+  }, []);
+
+  const dispatchSimulation = useCallback((command) => runnerRef.current.dispatch(command), []);
+
+  const closeSettings = useCallback(() => setIsSettingsOpen(false), []);
+  const closeCurveProgramming = useCallback(() => setIsCurveProgrammingOpen(false), []);
+  const closeHelp = useCallback(() => setIsHelpOpen(false), []);
 
   // First crack: aviso y sonido, una sola vez por tueste
   useEffect(() => {
@@ -215,8 +229,6 @@ export default function RoastingSimulation({
     }
   }, [simState.phase, simState.probeTemperature, alarmLimitTempC]);
 
-  useEffect(() => () => stopInterval(), [stopInterval]);
-
   // ── Manejadores de eventos ──────────────────────────────────────
 
   const handleStartPreheat = () => {
@@ -226,37 +238,31 @@ export default function RoastingSimulation({
     setRoastResult(null);
     setSavingState('idle');
     setSavedSession(null);
-    setSimState(
-      RoastSimulationEngine.startPreheat({
+    dispatchSimulation({
+      type: SIMULATION_COMMANDS.LOAD,
+      state: RoastSimulationEngine.startPreheat({
         chargeTemperature: chargeTempSetup,
         targetTemperature: targetTempSetup,
         operationMode: OPERATION_MODES.MANUAL,
-      })
-    );
-    intervalRef.current = setInterval(runTick, RoastPacingProfile.forPhase(PHASES.PREHEAT).tickIntervalMs);
+      }),
+    });
   };
 
   const handleLoadBeans = () => {
-    setSimState(RoastSimulationEngine.charge);
-    // Ahora se puede cargar desde PRECALENTANDO, cuando el intervalo del
-    // precalentamiento todavía puede estar corriendo (antes solo se podía
-    // cargar en LISTO, donde ya estaba detenido) — se detiene primero para
-    // no terminar con dos intervalos duplicando cada tick.
-    stopInterval();
-    intervalRef.current = setInterval(runTick, RoastPacingProfile.forPhase(PHASES.CHARGE_DIP).tickIntervalMs);
+    dispatchSimulation({ type: SIMULATION_COMMANDS.CHARGE });
   };
 
   const handleCommitTargetTemperature = useCallback((value) => {
-    setSimState((prev) => ({ ...prev, targetTemperature: value }));
-  }, []);
+    dispatchSimulation({ type: SIMULATION_COMMANDS.SET_TARGET_TEMPERATURE, value });
+  }, [dispatchSimulation]);
 
   const handleCommitFlamePower = useCallback((value) => {
-    setSimState((prev) => RoastSimulationEngine.setFlamePower(prev, value));
-  }, []);
+    dispatchSimulation({ type: SIMULATION_COMMANDS.SET_FLAME_POWER, value });
+  }, [dispatchSimulation]);
 
   const handleChangeOperationMode = useCallback((mode) => {
-    setSimState((prev) => ({ ...prev, operationMode: mode }));
-  }, []);
+    dispatchSimulation({ type: SIMULATION_COMMANDS.SET_OPERATION_MODE, mode });
+  }, [dispatchSimulation]);
 
   // "Control de Tueste Automático" del menú: cambia a modo AUTO y abre la
   // selección de curvas en el mismo clic — el subtítulo del recuadro
@@ -281,33 +287,30 @@ export default function RoastingSimulation({
   }, []);
 
   const handleResetChartView = useCallback(() => {
-    setSimState((prev) => ({ ...prev, chartViewResetAtSeconds: prev.elapsedSeconds }));
-  }, []);
+    dispatchSimulation({ type: SIMULATION_COMMANDS.RESET_CHART_VIEW });
+  }, [dispatchSimulation]);
 
   const handleAbort = useCallback(() => {
-    stopInterval();
-    setSimState(
-      RoastSimulationEngine.createInitialState({
+    dispatchSimulation({
+      type: SIMULATION_COMMANDS.LOAD,
+      state: RoastSimulationEngine.createInitialState({
         chargeTemperature: chargeTempSetup,
         targetTemperature: targetTempSetup,
         operationMode: OPERATION_MODES.MANUAL,
-      })
-    );
+      }),
+    });
     setRoastResult(null);
     setSavingState('idle');
     setSavedSession(null);
     setSaveErrorDetail('');
     setFeedbackState('idle');
     setFeedbackText('');
-  }, [stopInterval, chargeTempSetup, targetTempSetup]);
+  }, [dispatchSimulation, chargeTempSetup, targetTempSetup]);
 
   const handleDischarge = useCallback(async () => {
-    stopInterval();
-    const current = latestSimRef.current;
-    const finalSim = RoastSimulationEngine.discharge(current);
+    const finalSim = await dispatchSimulation({ type: SIMULATION_COMMANDS.DISCHARGE });
     const scoreResult = RoastQualityEvaluator.evaluate(finalSim, currentUser.knowledgeLevel);
 
-    setSimState(finalSim);
     setRoastResult(scoreResult);
     setSavingState('saving');
     setSavedSession(null);
@@ -315,18 +318,22 @@ export default function RoastingSimulation({
 
     try {
       const saved = await saveRoastingSession(RoastSimulationEngine.buildSessionRequest(finalSim, scoreResult));
-      setSavingState('saved');
-      setSavedSession(saved);
-
-      setFeedbackState('loading');
+      // El panel de resultados y la retroalimentación no son urgentes: React los dibuja sin frenar los clics.
+      startTransition(() => {
+        setSavingState('saved');
+        setSavedSession(saved);
+        setFeedbackState('loading');
+      });
       try {
         const feedback = await getRoastingFeedback(saved.id);
-        if (feedback) {
-          setFeedbackText(feedback);
-          setFeedbackState('ready');
-        } else {
-          setFeedbackState('unavailable');
-        }
+        startTransition(() => {
+          if (feedback) {
+            setFeedbackText(feedback);
+            setFeedbackState('ready');
+          } else {
+            setFeedbackState('unavailable');
+          }
+        });
       } catch (feedbackError) {
         // La retroalimentación de IA es un plus sobre el resultado ya
         // guardado — si Ollama no responde, no debe romper el flujo.
@@ -340,22 +347,22 @@ export default function RoastingSimulation({
       setSaveErrorDetail(error?.message || '');
       setSavingState('error');
     }
-  }, [currentUser.knowledgeLevel, stopInterval]);
+  }, [currentUser.knowledgeLevel, dispatchSimulation]);
 
   const handleNewSimulation = () => {
     crackFiredRef.current = false;
     secondCrackFiredRef.current = false;
     burnedFiredRef.current = false;
-    stopInterval();
     setChargeTempSetup(CHARGE_TEMP_DEFAULT_C);
     setTargetTempSetup(TARGET_TEMP_DEFAULT_C);
-    setSimState(
-      RoastSimulationEngine.createInitialState({
+    dispatchSimulation({
+      type: SIMULATION_COMMANDS.LOAD,
+      state: RoastSimulationEngine.createInitialState({
         chargeTemperature: CHARGE_TEMP_DEFAULT_C,
         targetTemperature: TARGET_TEMP_DEFAULT_C,
         operationMode: OPERATION_MODES.MANUAL,
-      })
-    );
+      }),
+    });
     setRoastResult(null);
     setSavingState('idle');
     setSavedSession(null);
@@ -392,7 +399,7 @@ export default function RoastingSimulation({
   const ovenDisplayTemp = s.probeTemperature;
 
   // La gráfica dibuja la lectura del termómetro desde el encendido del
-  // horno (ver displayTemp en runTick). El tiempo es relativo al
+  // horno (ver displayTemp en RoastSimulationEngine.tick). El tiempo es relativo al
   // encendido (elapsedSeconds ya arranca en 0 ahí).
   const chartSamples = useMemo(() => ChartSampleSelector.select(s.samples), [s.samples]);
   const chartPoints = useMemo(() => {
@@ -422,7 +429,7 @@ export default function RoastingSimulation({
     s.phase === PHASES.ROASTING;
 
   return (
-    <div className="sim-layout">
+    <div className={`sim-layout${s.phase === PHASES.IDLE ? ' sim-layout-idle' : ''}`}>
       <ProfileSettings
         texts={profileTexts}
         knowledgeTexts={knowledgeTexts}
@@ -435,7 +442,7 @@ export default function RoastingSimulation({
       <GeneralSettingsPanel
         texts={texts.settings}
         isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
+        onClose={closeSettings}
         operationMode={s.operationMode}
         onChangeOperationMode={handleChangeOperationMode}
         temperatureUnit={temperatureUnit}
@@ -451,12 +458,12 @@ export default function RoastingSimulation({
       <CurveProgrammingPanel
         texts={texts.curveProgramming}
         isOpen={isCurveProgrammingOpen}
-        onClose={() => setIsCurveProgrammingOpen(false)}
+        onClose={closeCurveProgramming}
         curves={roastCurves}
         onChangeCurve={handleChangeCurve}
       />
 
-      <HelpPanel texts={texts.help} isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
+      <HelpPanel texts={texts.help} isOpen={isHelpOpen} onClose={closeHelp} />
 
       {/* ── Cabecera ───────────────────────────────────────── */}
       <header className="sim-header">

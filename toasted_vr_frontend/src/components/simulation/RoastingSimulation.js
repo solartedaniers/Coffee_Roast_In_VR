@@ -41,6 +41,8 @@ import RoastCurveProfile from '../../domain/roasting/RoastCurveProfile';
 import RoastPacingProfile from '../../domain/roasting/RoastPacingProfile';
 import ChartSampleSelector from '../../domain/roasting/ChartSampleSelector';
 import RoastSimulationEngine from '../../domain/roasting/RoastSimulationEngine';
+import PerformanceProbe from '../../utils/PerformanceProbe';
+import { performanceProbeEnabled } from '../../config/env';
 
 // Valores de ejemplo para las 3 curvas de "Programación de Curvas" —
 // reutilizan constantes de dominio ya existentes en vez de inventar
@@ -133,6 +135,23 @@ export default function RoastingSimulation({
   useEffect(() => {
     latestSimRef.current = simState;
   }, [simState]);
+
+  const probeRef = useRef(null);
+  useEffect(() => {
+    if (!performanceProbeEnabled) return undefined;
+    const probe = new PerformanceProbe({ enabled: true });
+    probeRef.current = probe;
+    window.__roastPerf = probe;
+    probe.start();
+    return () => {
+      probe.stop();
+      delete window.__roastPerf;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (simState.phase === PHASES.ROASTING) probeRef.current?.recordTick();
+  }, [simState.phase, simState.elapsedSeconds]);
 
   const stopInterval = useCallback(() => {
     clearInterval(intervalRef.current);

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo, startTransition } from 'react';
 import './RoastingSimulation.css';
 import ProfileSettings from '../ProfileSettings';
 import ManualControlPanel from './ManualControlPanel';
@@ -170,6 +170,10 @@ export default function RoastingSimulation({
 
   const dispatchSimulation = useCallback((command) => runnerRef.current.dispatch(command), []);
 
+  const closeSettings = useCallback(() => setIsSettingsOpen(false), []);
+  const closeCurveProgramming = useCallback(() => setIsCurveProgrammingOpen(false), []);
+  const closeHelp = useCallback(() => setIsHelpOpen(false), []);
+
   // First crack: aviso y sonido, una sola vez por tueste
   useEffect(() => {
     if (simState.firstCrackReached && !crackFiredRef.current) {
@@ -314,18 +318,22 @@ export default function RoastingSimulation({
 
     try {
       const saved = await saveRoastingSession(RoastSimulationEngine.buildSessionRequest(finalSim, scoreResult));
-      setSavingState('saved');
-      setSavedSession(saved);
-
-      setFeedbackState('loading');
+      // El panel de resultados y la retroalimentación no son urgentes: React los dibuja sin frenar los clics.
+      startTransition(() => {
+        setSavingState('saved');
+        setSavedSession(saved);
+        setFeedbackState('loading');
+      });
       try {
         const feedback = await getRoastingFeedback(saved.id);
-        if (feedback) {
-          setFeedbackText(feedback);
-          setFeedbackState('ready');
-        } else {
-          setFeedbackState('unavailable');
-        }
+        startTransition(() => {
+          if (feedback) {
+            setFeedbackText(feedback);
+            setFeedbackState('ready');
+          } else {
+            setFeedbackState('unavailable');
+          }
+        });
       } catch (feedbackError) {
         // La retroalimentación de IA es un plus sobre el resultado ya
         // guardado — si Ollama no responde, no debe romper el flujo.
@@ -434,7 +442,7 @@ export default function RoastingSimulation({
       <GeneralSettingsPanel
         texts={texts.settings}
         isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
+        onClose={closeSettings}
         operationMode={s.operationMode}
         onChangeOperationMode={handleChangeOperationMode}
         temperatureUnit={temperatureUnit}
@@ -450,12 +458,12 @@ export default function RoastingSimulation({
       <CurveProgrammingPanel
         texts={texts.curveProgramming}
         isOpen={isCurveProgrammingOpen}
-        onClose={() => setIsCurveProgrammingOpen(false)}
+        onClose={closeCurveProgramming}
         curves={roastCurves}
         onChangeCurve={handleChangeCurve}
       />
 
-      <HelpPanel texts={texts.help} isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
+      <HelpPanel texts={texts.help} isOpen={isHelpOpen} onClose={closeHelp} />
 
       {/* ── Cabecera ───────────────────────────────────────── */}
       <header className="sim-header">

@@ -11,7 +11,7 @@ import { CHART_VERTICAL_STEP_C } from '../../domain/roasting/RoastConstants';
 // que fijó el operador, sin etiquetas (esos valores ya están en el panel
 // de control). Solo el texto de los números se convierte a la unidad.
 // ================================================================
-export default function TemperatureChart({
+function TemperatureChart({
   data,
   targetTemperature,
   sensorCalibrationOffsetC = 0,
@@ -91,3 +91,6 @@ export default function TemperatureChart({
     </div>
   );
 }
+
+// Memorizado: no cambia con cada tick del tueste y así no se vuelve a dibujar.
+export default React.memo(TemperatureChart);

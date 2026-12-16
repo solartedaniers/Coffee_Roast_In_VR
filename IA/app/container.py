@@ -16,6 +16,7 @@ from app.feedback.service import FeedbackService
 from app.feedback.text_cleaner import FeedbackTextCleaner
 from app.local_models import LocalModelPreloader, OllamaPreload
 from app.net.bounded_http import BoundedHttpClient, HttpTimeout
+from app.net.ollama_gate import OllamaGate
 from app.rag.chunk_filters import (
     ChunkFilter,
     DuplicateTextFilter,
@@ -164,6 +165,8 @@ def build_preloader(settings: Settings, http: BoundedHttpClient, embeddings: Oll
 
 def build_services(settings: Settings) -> Services:
     http = build_http(settings)
+    # Las generaciones de phi4-mini pasan por el semáforo; los embeddings y la precarga, que son cortos, no.
+    generation_http = OllamaGate(http, settings.ollama_max_concurrent)
     database = build_database(settings)
     development_range = DevelopmentTimeRange(settings.rag_dtr_optimal_min, settings.rag_dtr_optimal_max)
     embeddings = build_embeddings(settings, http)
@@ -172,21 +175,21 @@ def build_services(settings: Settings) -> Services:
         RagContextRetriever(build_chunk_search(settings, database, embeddings),
                             RagQueryBuilder(development_range), settings.rag_top_k, build_citations(settings)),
         FeedbackPromptBuilder(development_range),
-        FeedbackGenerator(build_feedback_provider(settings, http), FeedbackTextCleaner(),
+        FeedbackGenerator(build_feedback_provider(settings, generation_http), FeedbackTextCleaner(),
                           seconds(settings.feedback_total_timeout_millis)),
         cache,
         provider_configuration(settings),
     )
     ingestion = build_ingestion(settings, database, embeddings)
     schema = RagSchema(database, settings.rag_vector_table, settings.rag_embedding_dimensions)
-    voice = build_voice(settings, http, database, build_chunk_search(settings, database, embeddings),
+    voice = build_voice(settings, generation_http, database, build_chunk_search(settings, database, embeddings),
                         build_citations(settings))
     alerts = AlertPackageBuilder(AlertCatalog.from_file(settings.alerts_catalog_file), voice.pipeline.phrases)
     return Services(feedback, ingestion, cache, schema, voice=voice, voice_schema=VoiceSchema(database),
                     voice_messages=voice.messages, voice_max_audio_bytes=settings.voice_max_audio_bytes,
                     voice_warm_up_seconds=seconds(settings.voice_total_timeout_millis), alerts=alerts,
                     alerts_package_timeout_seconds=seconds(settings.alerts_package_timeout_millis),
-                    evaluation=build_evaluation(settings, http),
+                    evaluation=build_evaluation(settings, generation_http),
                     speech=TextSpeech(voice.pipeline.speech, settings.voice_speech_max_chars,
                                       settings.voice_speech_cache_max_entries,
                                       seconds(settings.voice_total_timeout_millis)),

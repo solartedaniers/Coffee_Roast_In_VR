@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     ollama_model: str = Field(default="phi4-mini", validation_alias=AliasChoices("OLLAMA_MODEL", "OLLAMA_FEEDBACK_MODEL"))
     # El mismo contexto en todas las llamadas: si cambia entre peticiones Ollama recarga el modelo.
     ollama_num_ctx: int = Field(default=2_048, gt=0)
+    # Cuántas generaciones (retroalimentación, voz y rúbrica) entran a Ollama a la vez; las demás esperan su turno
+    # dentro de su propio tiempo límite. Sin GPU, dos a la vez se reparten la CPU y las dos tardan el doble.
+    ollama_max_concurrent: int = Field(default=1, ge=1)
     ollama_connect_timeout_millis: int = Field(default=5_000, gt=0)
     ollama_read_timeout_millis: int = Field(default=120_000, gt=0)
     # -1 lo deja cargado mientras Ollama corra; también aplica al modelo de embeddings.

@@ -14,7 +14,8 @@ export default class WorkerSimulationRunner {
     this.pending = new Map();
     this.worker.onmessage = ({ data }) => this.receive(data);
     this.worker.onerror = (error) => console.error('Simulation worker failed:', error);
-    this.dispatch({ type: SIMULATION_COMMANDS.LOAD, state: initialState });
+    // Sin requestId: la respuesta llega como un tick más y nadie la espera.
+    this.worker.postMessage({ command: { type: SIMULATION_COMMANDS.LOAD, state: initialState } });
   }
 
   dispatch(command) {

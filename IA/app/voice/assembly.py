@@ -68,7 +68,7 @@ def build_answerer(settings: Settings, http: BoundedHttpClient) -> VoiceAnswerer
         keep_alive=settings.ollama_keep_alive_value, temperature=settings.ollama_voice_temperature,
         num_predict=settings.ollama_voice_num_predict, num_ctx=settings.ollama_num_ctx,
         connect_timeout_seconds=seconds(settings.ollama_connect_timeout_millis),
-        read_timeout_seconds=seconds(settings.ollama_read_timeout_millis)))
+        read_timeout_seconds=seconds(settings.ollama_read_timeout_millis), num_thread=settings.ollama_num_thread))
 
 
 def build_question_analyzer(settings: Settings) -> QuestionAnalyzer | None:

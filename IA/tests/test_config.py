@@ -16,6 +16,7 @@ def test_listens_only_on_loopback_by_default(settings):
 def test_keeps_the_ollama_generation_defaults(settings):
     assert settings.ollama_model == "phi4-mini"
     assert settings.ollama_num_ctx == 2048
+    assert settings.ollama_max_concurrent == 1
     assert settings.ollama_connect_timeout_millis == 5000
     assert settings.ollama_read_timeout_millis == 120000
     assert settings.ollama_keep_alive_value == -1

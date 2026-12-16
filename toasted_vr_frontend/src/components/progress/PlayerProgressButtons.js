@@ -15,7 +15,7 @@ const WINDOWS = Object.freeze({ HISTORY: 'history', RANKING: 'ranking' });
 // La corona muestra un punto cuando el ranking cambió desde la última visita.
 // Los administradores no ven la corona porque no participan en el ranking.
 // El contenido se monta al abrir, así cada apertura trae datos recientes.
-export default function PlayerProgressButtons({ texts, currentUser }) {
+function PlayerProgressButtons({ texts, currentUser }) {
   const [openWindow, setOpenWindow] = useState(null);
   const showRanking = currentUser?.role !== ADMIN_ROLE;
   const { hasChanges, refresh } = useRankingChanges(showRanking);
@@ -79,3 +79,6 @@ export default function PlayerProgressButtons({ texts, currentUser }) {
     </>
   );
 }
+
+// Memorizado: no cambia con cada tick del tueste y así no se vuelve a dibujar.
+export default React.memo(PlayerProgressButtons);

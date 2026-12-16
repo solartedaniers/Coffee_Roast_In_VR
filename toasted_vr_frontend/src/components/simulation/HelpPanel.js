@@ -5,7 +5,7 @@ import React from 'react';
 // Responsabilidad única: la pantalla de Ayuda — texto estático que
 // explica las fases del tueste. Sin lógica, solo presentación.
 // ================================================================
-export default function HelpPanel({ texts, isOpen, onClose }) {
+function HelpPanel({ texts, isOpen, onClose }) {
   if (!isOpen) return null;
 
   return (
@@ -24,3 +24,6 @@ export default function HelpPanel({ texts, isOpen, onClose }) {
     </div>
   );
 }
+
+// Memorizado: no cambia con cada tick del tueste y así no se vuelve a dibujar.
+export default React.memo(HelpPanel);

@@ -17,7 +17,7 @@ import {
 // Solo renderiza ajustes del equipo y avisa los cambios hacia arriba;
 // no toca el estado de la simulación.
 // ================================================================
-export default function GeneralSettingsPanel({
+function GeneralSettingsPanel({
   texts,
   isOpen,
   onClose,
@@ -143,3 +143,6 @@ export default function GeneralSettingsPanel({
     </div>
   );
 }
+
+// Memorizado: no cambia con cada tick del tueste y así no se vuelve a dibujar.
+export default React.memo(GeneralSettingsPanel);

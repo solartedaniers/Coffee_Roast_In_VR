@@ -5,6 +5,7 @@ from app.evaluation.justification_writer import JustificationUnavailable
 from app.evaluation.prompt import RubricPrompt
 from app.evaluation.rubric import CriterionId
 from app.net.bounded_http import BoundedHttpClient, HttpTimeout, RemoteServiceError
+from app.ollama_load import model_load_options
 
 CHAT_ENDPOINT = "/api/chat"
 
@@ -20,6 +21,7 @@ class OllamaWriterOptions:
     num_ctx: int
     connect_timeout_seconds: float
     read_timeout_seconds: float
+    num_thread: int = 0
 
 
 class OllamaJustificationWriter:
@@ -42,7 +44,8 @@ class OllamaJustificationWriter:
             "keep_alive": self.options.keep_alive,
             "format": prompt.schema,
             "options": {"temperature": self.options.temperature, "seed": self.options.seed,
-                        "num_predict": self.options.num_predict, "num_ctx": self.options.num_ctx},
+                        "num_predict": self.options.num_predict,
+                        **model_load_options(self.options.num_ctx, self.options.num_thread)},
         }
 
     def justify(self, prompt: RubricPrompt) -> dict[CriterionId, str]:

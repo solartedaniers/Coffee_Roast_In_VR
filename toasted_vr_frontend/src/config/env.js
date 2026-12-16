@@ -10,3 +10,7 @@ export const evaluationPollMaxAttempts = Number(process.env.REACT_APP_EVALUATION
 // Sonda para medir si la página se traba (tareas largas, cuadros por segundo y ritmo del tick).
 // Solo para mediciones: deja el resumen en window.__roastPerf.
 export const performanceProbeEnabled = process.env.REACT_APP_PERF_PROBE === 'true';
+
+// Dónde corre el reloj de la simulación: "worker" (Web Worker, por defecto) o "inline" (el setInterval de
+// siempre en el hilo de la página). Cualquier otro valor usa el worker.
+export const simulationRunnerMode = process.env.REACT_APP_SIMULATION_RUNNER || 'worker';

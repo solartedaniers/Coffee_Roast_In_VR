@@ -106,6 +106,8 @@ services:
     build:
       context: ./toasted_vr_frontend
       dockerfile: Dockerfile
+      args:
+        REACT_APP_SIMULATION_RUNNER: ${REACT_APP_SIMULATION_RUNNER:-worker}
     restart: unless-stopped
     environment:
       REACT_APP_API_BASE_URL: ${REACT_APP_API_BASE_URL:-http://localhost:8081/api/v1}

@@ -53,6 +53,11 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "react-scripts"
         update-types: ["version-update:semver-major"]
+      # Las mayores de estas dos cambian su API: web-vitals 6 ya no tiene getCLS/getFID (reportWebVitals.js).
+      - dependency-name: "web-vitals"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@testing-library/user-event"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: pip
     directory: /IA

@@ -150,7 +150,7 @@ export default function RoastingSimulation({
   }, []);
 
   useEffect(() => {
-    if (simState.phase === PHASES.ROASTING) probeRef.current?.recordTick();
+    if (simState.phase === PHASES.CHARGE_DIP || simState.phase === PHASES.ROASTING) probeRef.current?.recordTick();
   }, [simState.phase, simState.elapsedSeconds]);
 
   const stopInterval = useCallback(() => {

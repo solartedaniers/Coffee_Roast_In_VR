@@ -429,7 +429,7 @@ export default function RoastingSimulation({
     s.phase === PHASES.ROASTING;
 
   return (
-    <div className="sim-layout">
+    <div className={`sim-layout${s.phase === PHASES.IDLE ? ' sim-layout-idle' : ''}`}>
       <ProfileSettings
         texts={profileTexts}
         knowledgeTexts={knowledgeTexts}

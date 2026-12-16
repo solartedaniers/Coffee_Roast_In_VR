@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import FieldError from './FieldError';
 import PasswordField from './PasswordField';
 import {
@@ -301,207 +302,210 @@ export default function ProfileSettings({
 
   const avatarLabel = formData.name?.charAt(0)?.toUpperCase() || formData.username?.charAt(0)?.toUpperCase() || '?';
 
-  return (
-    <div className="profile-modal-backdrop" role="presentation">
-      <section className="profile-modal" role="dialog" aria-modal="true" aria-label={texts.ariaLabel}>
+  // Se monta en body, como las ventanas del historial y el ranking: el marco de la página encierra position: fixed.
+  return createPortal(
+    <div className="profile-modal-backdrop progress-window-backdrop" role="presentation">
+      <section className="profile-modal progress-window" role="dialog" aria-modal="true" aria-label={texts.ariaLabel}>
         <header className="profile-modal-header">
           <button type="button" className="secondary-button profile-close-button" onClick={handleClose}>
             {texts.buttons.close}
           </button>
         </header>
 
-        <form className="profile-form" onSubmit={handleSubmit}>
-          <div className="profile-photo-row">
-            <div className="profile-photo-picker">
-              <span className="profile-avatar-preview">
-                {formData.profileImageUrl ? (
-                  <img src={formData.profileImageUrl} alt={texts.photo.alt} />
-                ) : (
-                  <span>{avatarLabel}</span>
+        <div className="progress-window-body">
+          <form className="profile-form" onSubmit={handleSubmit}>
+            <div className="profile-photo-row">
+              <div className="profile-photo-picker">
+                <span className="profile-avatar-preview">
+                  {formData.profileImageUrl ? (
+                    <img src={formData.profileImageUrl} alt={texts.photo.alt} />
+                  ) : (
+                    <span>{avatarLabel}</span>
+                  )}
+                </span>
+                {isEditing && (
+                  <label className="text-link profile-photo-action">
+                    {formData.profileImageUrl ? texts.photo.edit : texts.photo.add}
+                    <input type="file" accept="image/*" onChange={handleImageChange} />
+                  </label>
                 )}
-              </span>
-              {isEditing && (
-                <label className="text-link profile-photo-action">
-                  {formData.profileImageUrl ? texts.photo.edit : texts.photo.add}
-                  <input type="file" accept="image/*" onChange={handleImageChange} />
+              </div>
+            </div>
+
+            <div className="profile-details-grid">
+              <label className="field-group">
+                <span className="field-label">{texts.labels.name}</span>
+                <input className="field-input" type="text" value={currentUser.name} readOnly />
+              </label>
+
+              <label className="field-group">
+                <span className="field-label">{texts.labels.email}</span>
+                <input className="field-input" type="email" value={currentUser.email} readOnly />
+              </label>
+
+              <label className="field-group">
+                <span className="field-label">{texts.labels.username}</span>
+                <input
+                  className="field-input"
+                  type="text"
+                  name="username"
+                  value={formData.username}
+                  onChange={handleChange}
+                  readOnly={!isEditing}
+                  aria-invalid={Boolean(fieldErrors.username)}
+                  required
+                />
+                <FieldError message={fieldErrors.username} />
+              </label>
+
+              {currentUser.role === 'PLAYER' && (
+                <label className="field-group">
+                  <span className="field-label">{texts.labels.knowledgeLevel}</span>
+                  <select
+                    className="field-input"
+                    name="knowledgeLevel"
+                    value={formData.knowledgeLevel}
+                    onChange={handleChange}
+                    disabled={!isEditing}
+                    required
+                  >
+                    {PLAYER_LEVELS.map((level) => (
+                      <option key={level} value={level}>
+                        {knowledgeTexts.options[level].label}
+                      </option>
+                    ))}
+                  </select>
                 </label>
               )}
             </div>
-          </div>
 
-          <div className="profile-details-grid">
-            <label className="field-group">
-              <span className="field-label">{texts.labels.name}</span>
-              <input className="field-input" type="text" value={currentUser.name} readOnly />
-            </label>
-
-            <label className="field-group">
-              <span className="field-label">{texts.labels.email}</span>
-              <input className="field-input" type="email" value={currentUser.email} readOnly />
-            </label>
-
-            <label className="field-group">
-              <span className="field-label">{texts.labels.username}</span>
-              <input
-                className="field-input"
-                type="text"
-                name="username"
-                value={formData.username}
-                onChange={handleChange}
-                readOnly={!isEditing}
-                aria-invalid={Boolean(fieldErrors.username)}
-                required
-              />
-              <FieldError message={fieldErrors.username} />
-            </label>
-
-            {currentUser.role === 'PLAYER' && (
-              <label className="field-group">
-                <span className="field-label">{texts.labels.knowledgeLevel}</span>
-                <select
-                  className="field-input"
-                  name="knowledgeLevel"
-                  value={formData.knowledgeLevel}
-                  onChange={handleChange}
-                  disabled={!isEditing}
-                  required
-                >
-                  {PLAYER_LEVELS.map((level) => (
-                    <option key={level} value={level}>
-                      {knowledgeTexts.options[level].label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+            {isEditing && !isPasswordChangeVisible && (
+              <button type="button" className="text-link profile-password-toggle" onClick={handleStartPasswordChange}>
+                {texts.buttons.changePassword}
+              </button>
             )}
-          </div>
 
-          {isEditing && !isPasswordChangeVisible && (
-            <button type="button" className="text-link profile-password-toggle" onClick={handleStartPasswordChange}>
-              {texts.buttons.changePassword}
-            </button>
-          )}
-
-          {isEditing && isPasswordChangeVisible && (
-            <div className="profile-password-section">
-              <span className="profile-section-title">{texts.passwordSection}</span>
-              <PasswordField
-                name="currentPassword"
-                value={formData.currentPassword}
-                onChange={handleChange}
-                placeholder={texts.placeholders.currentPassword}
-                label={texts.labels.currentPassword}
-                required={isPasswordChangeVisible}
-                error={fieldErrors.currentPassword}
-              />
-              <div className="profile-grid">
+            {isEditing && isPasswordChangeVisible && (
+              <div className="profile-password-section">
+                <span className="profile-section-title">{texts.passwordSection}</span>
                 <PasswordField
-                  name="newPassword"
-                  value={formData.newPassword}
+                  name="currentPassword"
+                  value={formData.currentPassword}
                   onChange={handleChange}
-                  placeholder={texts.placeholders.newPassword}
-                  label={texts.labels.newPassword}
+                  placeholder={texts.placeholders.currentPassword}
+                  label={texts.labels.currentPassword}
                   required={isPasswordChangeVisible}
-                  error={fieldErrors.newPassword}
+                  error={fieldErrors.currentPassword}
                 />
-                <PasswordField
-                  name="confirmPassword"
-                  value={formData.confirmPassword}
-                  onChange={handleChange}
-                  placeholder={texts.placeholders.confirmPassword}
-                  label={texts.labels.confirmPassword}
-                  required={isPasswordChangeVisible}
-                  error={fieldErrors.confirmPassword}
-                />
-              </div>
-              <button type="button" className="text-link profile-password-toggle" onClick={handleCancelPasswordChange}>
-                {texts.buttons.cancelPasswordChange}
-              </button>
-            </div>
-          )}
-
-          {status.text && (
-            <p className={`status-message ${status.isError ? 'error' : 'success'}`} aria-live="polite">
-              {status.text}
-            </p>
-          )}
-
-          {isEditing ? (
-            <div className="profile-actions">
-              <button type="button" className="secondary-button" onClick={handleCancelEditing} disabled={isSaving}>
-                {texts.buttons.cancel}
-              </button>
-              <button type="submit" className="primary-button profile-save-button" disabled={isSaving}>
-                {isSaving ? texts.buttons.saving : texts.buttons.save}
-              </button>
-            </div>
-          ) : (
-            <button type="button" className="primary-button profile-save-button" onClick={handleStartEditing}>
-              {texts.buttons.edit}
-            </button>
-          )}
-        </form>
-
-        <section className="unity-access-section" aria-labelledby="unity-access-title">
-          <div className="unity-access-heading">
-            <div>
-              <h3 id="unity-access-title">{texts.unityAccess.title}</h3>
-              <p>{texts.unityAccess.subtitle}</p>
-            </div>
-            {unityCodeIsActive && (
-              <span className="unity-access-badge unity-access-badge-active">{texts.unityAccess.configured}</span>
-            )}
-            {unityCodeIsExpired && (
-              <span className="unity-access-badge unity-access-badge-expired">{texts.unityAccess.expired}</span>
-            )}
-          </div>
-
-          {isUnityStatusLoading ? (
-            <p className="unity-access-description" aria-live="polite">{texts.unityAccess.loading}</p>
-          ) : unityCodeIsActive ? (
-            <>
-              <p className="unity-access-description">{texts.unityAccess.configuredDescription}</p>
-              <p className="unity-access-description">
-                {texts.unityAccess.expiresAt.replace(
-                  '{date}',
-                  formatUnityCodeExpiration(unityCodeStatus.expiresAt)
-                )}
-              </p>
-              <div className="unity-access-actions">
-                <button type="button" className="secondary-button" onClick={() => handleOpenUnityAction(UNITY_ACTIONS.reveal)}>
-                  {texts.unityAccess.buttons.reveal}
-                </button>
-                <button type="button" className="secondary-button" onClick={() => handleOpenUnityAction(UNITY_ACTIONS.email)}>
-                  {texts.unityAccess.buttons.email}
-                </button>
-                <button type="button" className="text-link unity-regenerate-button" onClick={() => handleOpenUnityAction(UNITY_ACTIONS.regenerate)}>
-                  {texts.unityAccess.buttons.regenerate}
+                <div className="profile-grid">
+                  <PasswordField
+                    name="newPassword"
+                    value={formData.newPassword}
+                    onChange={handleChange}
+                    placeholder={texts.placeholders.newPassword}
+                    label={texts.labels.newPassword}
+                    required={isPasswordChangeVisible}
+                    error={fieldErrors.newPassword}
+                  />
+                  <PasswordField
+                    name="confirmPassword"
+                    value={formData.confirmPassword}
+                    onChange={handleChange}
+                    placeholder={texts.placeholders.confirmPassword}
+                    label={texts.labels.confirmPassword}
+                    required={isPasswordChangeVisible}
+                    error={fieldErrors.confirmPassword}
+                  />
+                </div>
+                <button type="button" className="text-link profile-password-toggle" onClick={handleCancelPasswordChange}>
+                  {texts.buttons.cancelPasswordChange}
                 </button>
               </div>
-            </>
-          ) : !unityStatusMessage.isError ? (
-            <>
-              <p className="unity-access-description">
-                {unityCodeIsExpired
-                  ? texts.unityAccess.expiredDescription
-                  : texts.unityAccess.notConfiguredDescription}
-              </p>
-              <button type="button" className="secondary-button unity-create-button" onClick={() => handleOpenUnityAction(UNITY_ACTIONS.create)}>
-                {unityCodeIsExpired ? texts.unityAccess.buttons.createNew : texts.unityAccess.buttons.create}
-              </button>
-            </>
-          ) : (
-            <button type="button" className="text-link unity-retry-button" onClick={loadUnityCodeStatus}>
-              {texts.unityAccess.buttons.retry}
-            </button>
-          )}
+            )}
 
-          {unityStatusMessage.text && !unityAction && (
-            <p className={`status-message ${unityStatusMessage.isError ? 'error' : 'success'}`} aria-live="polite">
-              {unityStatusMessage.text}
-            </p>
-          )}
-        </section>
+            {status.text && (
+              <p className={`status-message ${status.isError ? 'error' : 'success'}`} aria-live="polite">
+                {status.text}
+              </p>
+            )}
+
+            {isEditing ? (
+              <div className="profile-actions">
+                <button type="button" className="secondary-button" onClick={handleCancelEditing} disabled={isSaving}>
+                  {texts.buttons.cancel}
+                </button>
+                <button type="submit" className="primary-button profile-save-button" disabled={isSaving}>
+                  {isSaving ? texts.buttons.saving : texts.buttons.save}
+                </button>
+              </div>
+            ) : (
+              <button type="button" className="primary-button profile-save-button" onClick={handleStartEditing}>
+                {texts.buttons.edit}
+              </button>
+            )}
+          </form>
+
+          <section className="unity-access-section" aria-labelledby="unity-access-title">
+            <div className="unity-access-heading">
+              <div>
+                <h3 id="unity-access-title">{texts.unityAccess.title}</h3>
+                <p>{texts.unityAccess.subtitle}</p>
+              </div>
+              {unityCodeIsActive && (
+                <span className="unity-access-badge unity-access-badge-active">{texts.unityAccess.configured}</span>
+              )}
+              {unityCodeIsExpired && (
+                <span className="unity-access-badge unity-access-badge-expired">{texts.unityAccess.expired}</span>
+              )}
+            </div>
+
+            {isUnityStatusLoading ? (
+              <p className="unity-access-description" aria-live="polite">{texts.unityAccess.loading}</p>
+            ) : unityCodeIsActive ? (
+              <>
+                <p className="unity-access-description">{texts.unityAccess.configuredDescription}</p>
+                <p className="unity-access-description">
+                  {texts.unityAccess.expiresAt.replace(
+                    '{date}',
+                    formatUnityCodeExpiration(unityCodeStatus.expiresAt)
+                  )}
+                </p>
+                <div className="unity-access-actions">
+                  <button type="button" className="secondary-button" onClick={() => handleOpenUnityAction(UNITY_ACTIONS.reveal)}>
+                    {texts.unityAccess.buttons.reveal}
+                  </button>
+                  <button type="button" className="secondary-button" onClick={() => handleOpenUnityAction(UNITY_ACTIONS.email)}>
+                    {texts.unityAccess.buttons.email}
+                  </button>
+                  <button type="button" className="text-link unity-regenerate-button" onClick={() => handleOpenUnityAction(UNITY_ACTIONS.regenerate)}>
+                    {texts.unityAccess.buttons.regenerate}
+                  </button>
+                </div>
+              </>
+            ) : !unityStatusMessage.isError ? (
+              <>
+                <p className="unity-access-description">
+                  {unityCodeIsExpired
+                    ? texts.unityAccess.expiredDescription
+                    : texts.unityAccess.notConfiguredDescription}
+                </p>
+                <button type="button" className="secondary-button unity-create-button" onClick={() => handleOpenUnityAction(UNITY_ACTIONS.create)}>
+                  {unityCodeIsExpired ? texts.unityAccess.buttons.createNew : texts.unityAccess.buttons.create}
+                </button>
+              </>
+            ) : (
+              <button type="button" className="text-link unity-retry-button" onClick={loadUnityCodeStatus}>
+                {texts.unityAccess.buttons.retry}
+              </button>
+            )}
+
+            {unityStatusMessage.text && !unityAction && (
+              <p className={`status-message ${unityStatusMessage.isError ? 'error' : 'success'}`} aria-live="polite">
+                {unityStatusMessage.text}
+              </p>
+            )}
+          </section>
+        </div>
 
         {unityAction && (
           <div className="unity-confirmation-backdrop" role="presentation">
@@ -552,6 +556,7 @@ export default function ProfileSettings({
           </div>
         )}
       </section>
-    </div>
+    </div>,
+    document.body
   );
 }
